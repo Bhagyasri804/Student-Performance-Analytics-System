@@ -59,52 +59,82 @@
         {% if dashboard %}
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-6 g-3 mb-4">
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-students">
-                    <div class="kpi-label">Assigned Students</div>
+                <a href="{{ url_for('students.list_students') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-students"
+                   aria-label="Assigned Students: {{ dashboard.summary.assigned_students }}. Open My Students">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Assigned Students</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.assigned_students }}</div>
                     <div class="kpi-meta">Across {{ dashboard.summary.assigned_classes }} {{ 'class' if dashboard.summary.assigned_classes == 1 else 'classes' }}</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-teachers">
-                    <div class="kpi-label">Assigned Classes</div>
+                <a href="{{ url_for('dashboard.teacher_classes') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-teachers"
+                   aria-label="Assigned Classes: {{ dashboard.summary.assigned_classes }}. Open My Classes">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Assigned Classes</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.assigned_classes }}</div>
                     <div class="kpi-meta">{{ dashboard.classes|join(', ') if dashboard.classes else 'None assigned' }}</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-subjects">
-                    <div class="kpi-label">Assigned Subjects</div>
+                <a href="{{ url_for('subjects.list_subjects') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-subjects"
+                   aria-label="Assigned Subjects: {{ dashboard.summary.assigned_subjects }}. Open My Subjects">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Assigned Subjects</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.assigned_subjects }}</div>
                     <div class="kpi-meta">{{ dashboard.subjects|length }} active</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-marks">
-                    <div class="kpi-label">Marks Entries</div>
+                <a href="{{ url_for('marks.list_marks') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-marks"
+                   aria-label="Marks Entries: {{ dashboard.summary.marks_entries }}. Open Marks Management">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Marks Entries</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.marks_entries }}</div>
                     <div class="kpi-meta">Authorized scope</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-attendance">
-                    <div class="kpi-label">Attendance Records</div>
+                <a href="{{ url_for('attendance.list_attendance') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-attendance"
+                   aria-label="Attendance Records: {{ dashboard.summary.attendance_records }}. Open Attendance Management">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Attendance Records</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.attendance_records }}</div>
                     <div class="kpi-meta">
                         {{ dashboard.attendance_summary.present_rate ~ '%' if dashboard.attendance_summary.present_rate is not none else 'No records yet' }}
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card">
-                    <div class="kpi-label">Average Performance</div>
+                <a href="{{ url_for('analytics.overview') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link"
+                   aria-label="Average Performance. Open Analytics Overview">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Average Performance</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">
                         {{ "%.2f"|format(dashboard.summary.average_performance) ~ '%' if dashboard.summary.average_performance is not none else 'N/A' }}
                     </div>
                     <div class="kpi-meta">
                         Pass rate: {{ "%.2f"|format(dashboard.summary.pass_rate) ~ '%' if dashboard.summary.pass_rate is not none else 'N/A' }}
                     </div>
-                </div>
+                </a>
             </div>
         </div>
 
