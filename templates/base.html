@@ -31,6 +31,11 @@
         <div class="collapse navbar-collapse" id="mainNavbar">
             <ul class="navbar-nav ms-auto gap-lg-2 align-items-lg-center">
                 {% if current_user %}
+                    {% if current_user.role == 'Admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard.admin_dashboard') }}">Dashboard</a>
+                    </li>
+                    {% endif %}
                     {% if current_user.role in ('Admin', 'Teacher') %}
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('students.list_students') }}">Students</a>
@@ -76,7 +81,7 @@
         </div>
     </nav>
 
-    <main class="container content">
+    <main class="{% block main_class %}container content{% endblock %}">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
                 <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show">

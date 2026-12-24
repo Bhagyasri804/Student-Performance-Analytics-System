@@ -11,6 +11,7 @@ from routes.subjects import subjects_bp
 from routes.marks import marks_bp
 from routes.analytics import analytics_bp
 from routes.auth import auth_bp
+from routes.dashboard import dashboard_bp
 
 
 def create_app():
@@ -36,6 +37,7 @@ def create_app():
     app.register_blueprint(marks_bp)
     app.register_blueprint(analytics_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(dashboard_bp)
 
     @app.cli.command("init-db")
     def initialize_database():
@@ -70,6 +72,7 @@ def create_app():
             "database": "SQLite",
             "login": "/auth/login",
             "registration": "/auth/register",
+            "admin_dashboard": "/admin/dashboard",
             "student_management": "/students/"
         })
 
