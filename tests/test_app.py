@@ -703,5 +703,50 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.get("/students/quick-search?q=aarav").status_code, 403)
 
 
+    def test_back_to_top_button_single_instance_across_pages(self):
+        # Public pages
+        for path in ("/", "/auth/login", "/auth/register"):
+            html = self.client.get(path).get_data(as_text=True)
+            self.assertEqual(html.count('id="backToTopBtn"'), 1, path)
+            self.assertIn('type="button"', html)
+            self.assertIn('aria-label="Back to top"', html)
+            self.assertIn("back_to_top.css", html)
+            self.assertIn("back_to_top.js", html)
+
+        # Provision Admin, Teacher, Student
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "BT01", "name": "Scroll Student",
+            "email": "bt@school.edu", "class_name": "10A",
+        })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Scroll Teacher",
+            "email": "btt@school.edu", "username": "bt_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Scroll Student",
+            "email": "bt.u@school.edu", "username": "bt_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        for path in ("/admin/dashboard", "/students/", "/analytics/"):
+            html = self.client.get(path).get_data(as_text=True)
+            self.assertEqual(html.count('id="backToTopBtn"'), 1, path)
+        self._logout()
+
+        self._login("bt_t", "TeacherPass!2026")
+        t_html = self.client.get("/teacher/dashboard").get_data(as_text=True)
+        self.assertEqual(t_html.count('id="backToTopBtn"'), 1)
+        self._logout()
+
+        self._login("bt_s", "StudentPass!2026")
+        s_html = self.client.get("/student/dashboard").get_data(as_text=True)
+        self.assertEqual(s_html.count('id="backToTopBtn"'), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
