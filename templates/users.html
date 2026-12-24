@@ -36,7 +36,13 @@
             <tbody>
                 {% for user in users %}
                 <tr>
-                    <td class="fw-semibold">{{ user.full_name }}</td>
+                    <td>
+                        {% if user.role == 'Teacher' and user.teacher_id %}
+                        <a href="{{ url_for('teachers.edit_teacher', teacher_id=user.teacher_id) }}" class="fw-semibold text-decoration-none">{{ user.full_name }}</a>
+                        {% else %}
+                        <span class="fw-semibold">{{ user.full_name }}</span>
+                        {% endif %}
+                    </td>
                     <td>{{ user.username }}</td>
                     <td>{{ user.email }}</td>
                     <td>
@@ -71,5 +77,9 @@
             </tbody>
         </table>
     </div>
+
+    <p class="text-secondary small mt-3 mb-0">
+        Total matching accounts: {{ users|length }}
+    </p>
 </div>
 {% endblock %}

@@ -54,7 +54,7 @@
                 <tr>
                     <td>{{ rec.attendance_date }}</td>
                     <td>{{ rec.roll_number }}</td>
-                    <td class="fw-semibold">{{ rec.student_name }}</td>
+                    <td><a href="{{ url_for('students.student_detail', student_id=rec.student_id) }}" class="fw-semibold text-decoration-none">{{ rec.student_name }}</a></td>
                     <td>{{ rec.class_name }}</td>
                     <td>
                         <span class="badge {% if rec.status == 'Present' %}text-bg-success{% elif rec.status == 'Absent' %}text-bg-danger{% else %}text-bg-warning text-dark{% endif %}">
@@ -91,7 +91,7 @@
                 {% for s in student_summaries %}
                 <tr>
                     <td>{{ s.roll_number }}</td>
-                    <td class="fw-semibold">{{ s.name }}</td>
+                    <td><a href="{{ url_for('students.student_detail', student_id=s.student_id) }}" class="fw-semibold text-decoration-none">{{ s.name }}</a></td>
                     <td>{{ s.class_name }}</td>
                     <td>{{ s.total_days }}</td>
                     <td class="text-success">{{ s.present_days }}</td>

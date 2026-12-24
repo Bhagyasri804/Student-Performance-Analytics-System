@@ -417,6 +417,52 @@
                 </div>
             </div>
 
+            <!-- Class-wise Performance Table -->
+            <div class="card shadow-sm p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="h6 fw-bold mb-0">Class-wise Performance Summary</h3>
+                        <p class="text-secondary small mb-0">Student count, exam entries, average percentage, and pass rate by class.</p>
+                    </div>
+                    <a href="{{ url_for('analytics.overview') }}" class="btn btn-sm btn-outline-primary">
+                        Analytics Overview
+                    </a>
+                </div>
+                {% if dashboard.class_performance %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Class</th>
+                                <th>Students</th>
+                                <th>Marks Entries</th>
+                                <th>Average (%)</th>
+                                <th>Pass Rate (%)</th>
+                                <th>Grade</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cls in dashboard.class_performance %}
+                            <tr>
+                                <td class="fw-semibold">{{ cls.class_name }}</td>
+                                <td>{{ cls.student_count }}</td>
+                                <td>{{ cls.exam_count }}</td>
+                                <td>{{ "%.2f"|format(cls.average_percentage) ~ '%' if cls.average_percentage is not none else 'N/A' }}</td>
+                                <td>{{ "%.2f"|format(cls.pass_rate) ~ '%' if cls.pass_rate is not none else 'N/A' }}</td>
+                                <td><span class="badge text-bg-light">{{ cls.grade }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p class="fw-semibold mb-1">No class data yet</p>
+                    <p class="small mb-0">Add students to view class-wise performance.</p>
+                </div>
+                {% endif %}
+            </div>
+
             <!-- Subject-wise Average Performance Table -->
             <div class="card shadow-sm p-4">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">

@@ -4,6 +4,7 @@ from analytics.admin_analytics import (
     get_admin_dashboard_data,
     get_attendance_vs_marks,
 )
+from analytics.grading import calculate_grade, grade_badge_class
 from analytics.subject_analysis import get_subject_analysis
 from analytics.teacher_analytics import get_teacher_dashboard_data
 from auth_utils import (
@@ -17,6 +18,17 @@ analytics_bp = Blueprint(
     __name__,
     url_prefix="/analytics"
 )
+
+
+def _decorate_subjects(rows):
+    decorated = []
+    for row in rows:
+        item = dict(row)
+        grade = calculate_grade(item["average_percentage"])
+        item["grade"] = grade
+        item["grade_badge"] = grade_badge_class(grade)
+        decorated.append(item)
+    return decorated
 
 
 @analytics_bp.route("/")
@@ -84,8 +96,10 @@ def subject_performance():
             if teacher is not None
             else None
         )
-        subjects = data["subject_performance"] if data else []
+        subjects = _decorate_subjects(
+            data["subject_performance"] if data else []
+        )
         return render_template("subject_analysis.html", subjects=subjects)
 
-    subjects = get_subject_analysis(db_path)
+    subjects = _decorate_subjects(get_subject_analysis(db_path))
     return render_template("subject_analysis.html", subjects=subjects)
