@@ -873,5 +873,42 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertIn('Total Records: <strong class="text-dark">2</strong>', t_zero)
         self.assertIn('Matching: <strong class="text-dark">0</strong>', t_zero)
 
+    def test_copy_student_details_buttons_and_privacy(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "CP-01", "name": "Aarav Rao",
+            "email": "aarav.private@school.edu", "class_name": "10A",
+        })
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "CP-02", "name": "Meera Nair",
+            "email": "meera.private@school.edu", "class_name": "10B",
+        })
+
+        html = self.client.get("/students/?sort=name_asc").get_data(as_text=True)
+        self.assertIn("copy_student_details.js", html)
+        self.assertIn('id="copyDetailsFeedback"', html)
+        self.assertEqual(html.count("data-copy-student"), 2)
+
+        # Verify each row carries its own name, roll, class and NO email attribute
+        self.assertIn('data-student-name="Aarav Rao"', html)
+        self.assertIn('data-student-roll="CP-01"', html)
+        self.assertIn('data-student-class="10A"', html)
+        self.assertIn('data-student-name="Meera Nair"', html)
+        self.assertIn('data-student-roll="CP-02"', html)
+        self.assertIn('data-student-class="10B"', html)
+        self.assertIn('aria-label="Copy details for Aarav Rao (CP-01)"', html)
+        self.assertIn('aria-label="Copy details for Meera Nair (CP-02)"', html)
+        self.assertNotIn("data-student-email", html)
+
+        # Existing features intact: profile link, record count, sorting
+        self.assertIn('/students/1', html)
+        self.assertIn('/students/2', html)
+        self.assertIn('Total Records: <strong class="text-dark">2</strong>', html)
+        self.assertIn('<option value="name_asc" selected>Name: A–Z</option>', html)
+
+
 if __name__ == "__main__":
     unittest.main()
