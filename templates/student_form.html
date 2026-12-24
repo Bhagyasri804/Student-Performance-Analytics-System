@@ -1,0 +1,56 @@
+﻿{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Student' if student else 'Add Student' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm p-4">
+            <h2 class="fw-bold mb-2">
+                {{ 'Edit Student' if student else 'Register New Student' }}
+            </h2>
+
+            <p class="text-secondary mb-4">
+                Enter the student's academic and contact information.
+            </p>
+
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Roll Number *</label>
+                    <input type="text" name="roll_number" class="form-control"
+                           value="{{ student.roll_number if student else '' }}"
+                           maxlength="50" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Student Name *</label>
+                    <input type="text" name="name" class="form-control"
+                           value="{{ student.name if student else '' }}"
+                           maxlength="100" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control"
+                           value="{{ student.email if student and student.email else '' }}"
+                           maxlength="150">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Class / Section *</label>
+                    <input type="text" name="class_name" class="form-control"
+                           value="{{ student.class_name if student else '' }}"
+                           maxlength="50" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    {{ 'Update Student' if student else 'Register Student' }}
+                </button>
+
+                <a href="{{ url_for('students.list_students') }}"
+                   class="btn btn-outline-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

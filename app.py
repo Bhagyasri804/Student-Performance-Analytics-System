@@ -2,11 +2,14 @@
 
 from config import Config
 from database import init_db
+from routes.students import students_bp
 
 
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+
+    app.register_blueprint(students_bp)
 
     @app.cli.command("init-db")
     def initialize_database():
@@ -18,7 +21,8 @@ def create_app():
         return jsonify({
             "application": "Student Performance Analytics System",
             "status": "Running",
-            "database": "SQLite"
+            "database": "SQLite",
+            "student_management": "/students/"
         })
 
     return app
