@@ -1,7 +1,16 @@
-from flask import Blueprint, render_template, current_app
+from flask import Blueprint, render_template, current_app, g
 
+from analytics.admin_analytics import (
+    get_admin_dashboard_data,
+    get_attendance_vs_marks,
+)
 from analytics.subject_analysis import get_subject_analysis
-from auth_utils import ROLE_ADMIN, ROLE_STUDENT, ROLE_TEACHER, roles_required
+from analytics.teacher_analytics import get_teacher_dashboard_data
+from auth_utils import (
+    ROLE_ADMIN, ROLE_STUDENT, ROLE_TEACHER,
+    get_teacher_scope, roles_required
+)
+from database import get_connection
 
 analytics_bp = Blueprint(
     "analytics",
@@ -10,14 +19,73 @@ analytics_bp = Blueprint(
 )
 
 
+@analytics_bp.route("/")
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
+def overview():
+    user = g.user
+    db_path = current_app.config["DATABASE"]
+
+    if user["role"] == ROLE_TEACHER:
+        connection = get_connection(db_path)
+        try:
+            scope = get_teacher_scope(connection, user)
+            teacher = scope["teacher"]
+            att_vs_marks = get_attendance_vs_marks(
+                connection,
+                classes=scope["classes"],
+                subject_ids=scope["subject_ids"],
+            )
+        finally:
+            connection.close()
+
+        data = (
+            get_teacher_dashboard_data(db_path, teacher["id"])
+            if teacher is not None
+            else None
+        )
+        return render_template(
+            "analytics_overview.html",
+            is_teacher=True,
+            data=data,
+            att_vs_marks=att_vs_marks,
+        )
+
+    data = get_admin_dashboard_data(db_path)
+    connection = get_connection(db_path)
+    try:
+        att_vs_marks = get_attendance_vs_marks(connection)
+    finally:
+        connection.close()
+
+    return render_template(
+        "analytics_overview.html",
+        is_teacher=False,
+        data=data,
+        att_vs_marks=att_vs_marks,
+    )
+
+
 @analytics_bp.route("/subjects")
 @roles_required(ROLE_ADMIN, ROLE_TEACHER, ROLE_STUDENT)
 def subject_performance():
-    subjects = get_subject_analysis(
-        current_app.config["DATABASE"]
-    )
+    user = g.user
+    db_path = current_app.config["DATABASE"]
 
-    return render_template(
-        "subject_analysis.html",
-        subjects=subjects
-    )
+    if user["role"] == ROLE_TEACHER:
+        connection = get_connection(db_path)
+        try:
+            scope = get_teacher_scope(connection, user)
+            teacher = scope["teacher"]
+        finally:
+            connection.close()
+
+        data = (
+            get_teacher_dashboard_data(db_path, teacher["id"])
+            if teacher is not None
+            else None
+        )
+        subjects = data["subject_performance"] if data else []
+        return render_template("subject_analysis.html", subjects=subjects)
+
+    subjects = get_subject_analysis(db_path)
+    return render_template("subject_analysis.html", subjects=subjects)

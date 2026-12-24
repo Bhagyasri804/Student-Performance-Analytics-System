@@ -51,6 +51,75 @@ def _migrate_users_table(connection):
     """)
 
 
+def _backfill_teacher_profiles(connection):
+    """Ensure every existing Teacher user account has a linked teachers row."""
+    teacher_users = connection.execute("""
+        SELECT users.id, users.full_name, users.email
+        FROM users
+        LEFT JOIN teachers ON teachers.user_id = users.id
+        WHERE users.role = 'Teacher' AND teachers.id IS NULL
+    """).fetchall()
+
+    for user in teacher_users:
+        existing_by_email = None
+        if user["email"]:
+            existing_by_email = connection.execute("""
+                SELECT id FROM teachers
+                WHERE email = ? COLLATE NOCASE AND user_id IS NULL
+            """, (user["email"],)).fetchone()
+
+        if existing_by_email:
+            connection.execute(
+                "UPDATE teachers SET user_id = ?, full_name = ? WHERE id = ?",
+                (user["id"], user["full_name"], existing_by_email["id"])
+            )
+        else:
+            connection.execute("""
+                INSERT INTO teachers (user_id, full_name, email)
+                VALUES (?, ?, ?)
+            """, (user["id"], user["full_name"], user["email"]))
+
+
+def _ensure_indexes(connection):
+    connection.executescript("""
+        CREATE INDEX IF NOT EXISTS idx_students_class_name
+        ON students (class_name COLLATE NOCASE);
+
+        CREATE INDEX IF NOT EXISTS idx_marks_student_id
+        ON marks (student_id);
+
+        CREATE INDEX IF NOT EXISTS idx_marks_subject_id
+        ON marks (subject_id);
+
+        CREATE INDEX IF NOT EXISTS idx_marks_created_at
+        ON marks (created_at);
+
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_attendance_student_date
+        ON attendance (student_id, attendance_date);
+
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_marks_student_subject_exam
+        ON marks (student_id, subject_id, exam_name);
+
+        CREATE INDEX IF NOT EXISTS idx_attendance_date
+        ON attendance (attendance_date);
+
+        CREATE INDEX IF NOT EXISTS idx_teachers_user_id
+        ON teachers (user_id);
+
+        CREATE INDEX IF NOT EXISTS idx_teacher_class_teacher
+        ON teacher_class_assignments (teacher_id);
+
+        CREATE INDEX IF NOT EXISTS idx_teacher_class_name
+        ON teacher_class_assignments (class_name COLLATE NOCASE);
+
+        CREATE INDEX IF NOT EXISTS idx_teacher_subject_teacher
+        ON teacher_subject_assignments (teacher_id);
+
+        CREATE INDEX IF NOT EXISTS idx_teacher_subject_subject
+        ON teacher_subject_assignments (subject_id);
+    """)
+
+
 def init_db(database_path):
     Path(database_path).parent.mkdir(
         parents=True,
@@ -124,9 +193,45 @@ def init_db(database_path):
                     OR (role IN ('Admin', 'Teacher') AND student_id IS NULL)
                 )
             );
+
+            CREATE TABLE IF NOT EXISTS teachers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER UNIQUE,
+                employee_id TEXT UNIQUE COLLATE NOCASE,
+                full_name TEXT NOT NULL,
+                email TEXT UNIQUE COLLATE NOCASE,
+                department TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id) ON DELETE SET NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS teacher_class_assignments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                teacher_id INTEGER NOT NULL,
+                class_name TEXT NOT NULL COLLATE NOCASE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (teacher_id)
+                    REFERENCES teachers(id) ON DELETE CASCADE,
+                UNIQUE (teacher_id, class_name)
+            );
+
+            CREATE TABLE IF NOT EXISTS teacher_subject_assignments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                teacher_id INTEGER NOT NULL,
+                subject_id INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (teacher_id)
+                    REFERENCES teachers(id) ON DELETE CASCADE,
+                FOREIGN KEY (subject_id)
+                    REFERENCES subjects(id) ON DELETE CASCADE,
+                UNIQUE (teacher_id, subject_id)
+            );
         """)
 
         _migrate_users_table(connection)
+        _backfill_teacher_profiles(connection)
+        _ensure_indexes(connection)
         connection.commit()
 
     finally:

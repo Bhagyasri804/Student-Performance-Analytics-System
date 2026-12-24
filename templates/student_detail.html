@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Student Details — {{ detail.student.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">{{ detail.student.name }}</h2>
+        <p class="text-secondary mb-0">Roll Number: <strong>{{ detail.student.roll_number }}</strong> · Class: <strong>{{ detail.student.class_name }}</strong></p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if current_user.role == 'Admin' %}
+        <a href="{{ url_for('students.edit_student', student_id=detail.student.id) }}" class="btn btn-outline-primary btn-sm">Edit Student</a>
+        {% endif %}
+        <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary btn-sm">Back to Students</a>
+    </div>
+</div>
+
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Average Score</div><div class="fs-4 fw-bold">{{ "%.2f"|format(detail.average_percentage) ~ '%' if detail.average_percentage is not none else 'N/A' }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Overall Grade</div><div class="fs-4 fw-bold"><span class="badge {{ detail.overall_grade_badge }}">{{ detail.overall_grade }}</span></div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Attendance %</div><div class="fs-4 fw-bold">{{ "%.2f"|format(detail.attendance_summary.percentage) ~ '%' if detail.attendance_summary.percentage is not none else 'N/A' }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Days Recorded</div><div class="fs-4 fw-bold">{{ detail.attendance_summary.total }}</div></div></div>
+</div>
+
+<div class="card shadow-sm p-4 mb-4">
+    <h3 class="h5 fw-bold mb-3">Marks Records</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Subject</th><th>Exam</th><th>Obtained</th><th>Max</th><th>Percentage</th><th>Grade</th></tr></thead>
+            <tbody>
+                {% for m in detail.marks %}
+                <tr>
+                    <td class="fw-semibold">{{ m.subject_name }} ({{ m.subject_code }})</td>
+                    <td>{{ m.exam_name }}</td>
+                    <td>{{ m.marks_obtained }}</td>
+                    <td>{{ m.max_marks }}</td>
+                    <td>{{ "%.2f"|format(m.percentage) }}%</td>
+                    <td><span class="badge {{ m.grade_badge }}">{{ m.grade }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-secondary py-3">No marks recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h3 class="h5 fw-bold mb-3">Attendance History</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for r in detail.attendance_records %}
+                <tr>
+                    <td>{{ r.attendance_date }}</td>
+                    <td>
+                        <span class="badge {% if r.status == 'Present' %}text-bg-success{% elif r.status == 'Absent' %}text-bg-danger{% else %}text-bg-warning text-dark{% endif %}">{{ r.status }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="2" class="text-center text-secondary py-3">No attendance records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

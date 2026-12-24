@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Attendance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">My Attendance</h2>
+        <p class="text-secondary mb-0">Your attendance summary and recorded history.</p>
+    </div>
+    <a href="{{ url_for('dashboard.student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Working Days</div><div class="fs-4 fw-bold">{{ dashboard.attendance_summary.total }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Present</div><div class="fs-4 fw-bold text-success">{{ dashboard.attendance_summary.present }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Absent</div><div class="fs-4 fw-bold text-danger">{{ dashboard.attendance_summary.absent }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Late</div><div class="fs-4 fw-bold text-warning">{{ dashboard.attendance_summary.late }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Percentage</div><div class="fs-4 fw-bold text-primary">{{ "%.2f"|format(dashboard.attendance_summary.percentage) ~ '%' if dashboard.attendance_summary.percentage is not none else 'N/A' }}</div></div></div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h3 class="h5 fw-bold mb-3">Attendance History</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for rec in dashboard.attendance_records %}
+                <tr>
+                    <td>{{ rec.attendance_date }}</td>
+                    <td>
+                        <span class="badge {% if rec.status == 'Present' %}text-bg-success{% elif rec.status == 'Absent' %}text-bg-danger{% else %}text-bg-warning text-dark{% endif %}">
+                            {{ rec.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="2" class="text-center text-secondary py-4">No attendance records available yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

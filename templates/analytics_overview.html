@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Academic Analytics{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Academic Analytics Overview</h2>
+        <p class="text-secondary mb-0">
+            {{ 'Showing analytics for your assigned classes and subjects.' if is_teacher else 'School-wide performance, class comparisons, and attendance vs. marks.' }}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('analytics.subject_performance') }}" class="btn btn-outline-primary btn-sm">Subject Table</a>
+        <a href="{{ url_for('reports.reports_hub') }}" class="btn btn-primary btn-sm">Export Reports</a>
+    </div>
+</div>
+
+{% if not data %}
+<div class="alert alert-info">No assignments or data available for analytics yet.</div>
+{% else %}
+<div class="card shadow-sm p-4 mb-4">
+    <h3 class="h5 fw-bold mb-3">Class-wise Performance Comparison</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Class</th><th>Students</th><th>Marks Entries</th><th>Average %</th><th>Grade</th></tr>
+            </thead>
+            <tbody>
+                {% for c in data.class_performance %}
+                <tr>
+                    <td class="fw-semibold">{{ c.class_name }}</td>
+                    <td>{{ c.student_count }}</td>
+                    <td>{{ c.exam_count }}</td>
+                    <td>{{ "%.2f"|format(c.average_percentage) ~ '%' if c.average_percentage is not none else 'N/A' }}</td>
+                    <td><span class="badge text-bg-light">{{ c.grade }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-secondary py-3">No class data available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4 mb-4">
+    <h3 class="h5 fw-bold mb-3">Subject-wise Performance</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Code</th><th>Subject</th><th>Students</th><th>Entries</th><th>Average</th><th>Highest</th><th>Lowest</th></tr>
+            </thead>
+            <tbody>
+                {% for s in data.subject_performance %}
+                <tr>
+                    <td>{{ s.subject_code }}</td>
+                    <td class="fw-semibold">{{ s.subject_name }}</td>
+                    <td>{{ s.student_count }}</td>
+                    <td>{{ s.exam_count }}</td>
+                    <td>{{ "%.2f"|format(s.average_percentage) ~ '%' if s.average_percentage is not none else 'N/A' }}</td>
+                    <td>{{ "%.2f"|format(s.highest_percentage) ~ '%' if s.highest_percentage is not none else 'N/A' }}</td>
+                    <td>{{ "%.2f"|format(s.lowest_percentage) ~ '%' if s.lowest_percentage is not none else 'N/A' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-secondary py-3">No subject data available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h3 class="h5 fw-bold mb-3">Attendance vs. Academic Marks</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Roll</th><th>Student</th><th>Class</th><th>Attendance Days</th><th>Attendance %</th><th>Average Marks %</th><th>Grade</th></tr>
+            </thead>
+            <tbody>
+                {% for row in att_vs_marks %}
+                <tr>
+                    <td>{{ row.roll_number }}</td>
+                    <td><a href="{{ url_for('students.student_detail', student_id=row.student_id) }}" class="fw-semibold text-decoration-none">{{ row.name }}</a></td>
+                    <td>{{ row.class_name }}</td>
+                    <td>{{ row.total_days }}</td>
+                    <td>{{ "%.2f"|format(row.attendance_rate) ~ '%' if row.attendance_rate is not none else 'N/A' }}</td>
+                    <td>{{ "%.2f"|format(row.average_percentage) ~ '%' if row.average_percentage is not none else 'N/A' }}</td>
+                    <td><span class="badge text-bg-light">{{ row.grade }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-secondary py-3">Record marks or attendance to compare student outcomes.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

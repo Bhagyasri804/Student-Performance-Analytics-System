@@ -12,15 +12,13 @@ ROLE_ADMIN = "Admin"
 ROLE_TEACHER = "Teacher"
 ROLE_STUDENT = "Student"
 
-# Target dashboard endpoints for upcoming dashboard blueprints.
-# When registered in the app, login automatically redirects to these.
+# Target dashboard endpoints for all three roles.
 ROLE_DASHBOARD_ENDPOINTS = {
     ROLE_ADMIN: "dashboard.admin_dashboard",
     ROLE_TEACHER: "dashboard.teacher_dashboard",
     ROLE_STUDENT: "dashboard.student_dashboard",
 }
 
-# Existing authorized fallback endpoints used until dashboards are built.
 ROLE_FALLBACK_ENDPOINTS = {
     ROLE_ADMIN: "students.list_students",
     ROLE_TEACHER: "students.list_students",
@@ -159,3 +157,103 @@ def roles_required(*allowed_roles):
         return wrapped_view
 
     return decorator
+
+
+def get_teacher_record(connection, user_id):
+    return connection.execute("""
+        SELECT id, user_id, employee_id, full_name, email, department, created_at
+        FROM teachers
+        WHERE user_id = ?
+    """, (user_id,)).fetchone()
+
+
+def get_teacher_assigned_classes(connection, teacher_id):
+    if not teacher_id:
+        return []
+    rows = connection.execute("""
+        SELECT class_name
+        FROM teacher_class_assignments
+        WHERE teacher_id = ?
+        ORDER BY class_name COLLATE NOCASE
+    """, (teacher_id,)).fetchall()
+    return [row["class_name"] for row in rows]
+
+
+def get_teacher_assigned_subject_ids(connection, teacher_id):
+    if not teacher_id:
+        return []
+    rows = connection.execute("""
+        SELECT subject_id
+        FROM teacher_subject_assignments
+        WHERE teacher_id = ?
+        ORDER BY subject_id
+    """, (teacher_id,)).fetchall()
+    return [row["subject_id"] for row in rows]
+
+
+def get_teacher_scope(connection, user):
+    if not user or user["role"] != ROLE_TEACHER:
+        return {"teacher": None, "classes": [], "subject_ids": []}
+    teacher = get_teacher_record(connection, user["id"])
+    if teacher is None:
+        return {"teacher": None, "classes": [], "subject_ids": []}
+    return {
+        "teacher": teacher,
+        "classes": get_teacher_assigned_classes(connection, teacher["id"]),
+        "subject_ids": get_teacher_assigned_subject_ids(
+            connection, teacher["id"]
+        ),
+    }
+
+
+def can_teacher_access_student(connection, teacher_id, student_id):
+    if not teacher_id or not student_id:
+        return False
+    row = connection.execute("""
+        SELECT students.id
+        FROM students
+        JOIN teacher_class_assignments tca
+          ON tca.class_name = students.class_name COLLATE NOCASE
+        WHERE tca.teacher_id = ? AND students.id = ?
+    """, (teacher_id, student_id)).fetchone()
+    return row is not None
+
+
+def can_teacher_access_subject(connection, teacher_id, subject_id):
+    if not teacher_id or not subject_id:
+        return False
+    row = connection.execute("""
+        SELECT id
+        FROM teacher_subject_assignments
+        WHERE teacher_id = ? AND subject_id = ?
+    """, (teacher_id, subject_id)).fetchone()
+    return row is not None
+
+
+def can_teacher_access_class(connection, teacher_id, class_name):
+    if not teacher_id or not class_name:
+        return False
+    row = connection.execute("""
+        SELECT id
+        FROM teacher_class_assignments
+        WHERE teacher_id = ? AND class_name = ? COLLATE NOCASE
+    """, (teacher_id, class_name)).fetchone()
+    return row is not None
+
+
+def can_teacher_access_mark(connection, teacher_id, mark_id):
+    if not teacher_id or not mark_id:
+        return False
+    row = connection.execute("""
+        SELECT marks.id
+        FROM marks
+        JOIN students ON students.id = marks.student_id
+        JOIN teacher_class_assignments tca
+          ON tca.class_name = students.class_name COLLATE NOCASE
+         AND tca.teacher_id = ?
+        JOIN teacher_subject_assignments tsa
+          ON tsa.subject_id = marks.subject_id
+         AND tsa.teacher_id = ?
+        WHERE marks.id = ?
+    """, (teacher_id, teacher_id, mark_id)).fetchone()
+    return row is not None

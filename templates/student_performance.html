@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}My Performance{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">My Performance Analysis</h2>
+        <p class="text-secondary mb-0">Subject-wise averages, grades, highs, lows, and progress trend.</p>
+    </div>
+    <a href="{{ url_for('dashboard.student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm p-4 mb-4">
+    <h3 class="h5 fw-bold mb-3">Subject-wise Breakdown</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Subject</th>
+                    <th>Exams</th>
+                    <th>Obtained / Max</th>
+                    <th>Average (%)</th>
+                    <th>Highest (%)</th>
+                    <th>Lowest (%)</th>
+                    <th>Grade</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in dashboard.subject_summary %}
+                <tr>
+                    <td class="fw-semibold">{{ s.subject_name }} ({{ s.subject_code }})</td>
+                    <td>{{ s.exam_count }}</td>
+                    <td>{{ s.obtained_total }} / {{ s.max_total }}</td>
+                    <td>{{ "%.2f"|format(s.average_percentage) }}%</td>
+                    <td>{{ "%.2f"|format(s.highest_percentage) }}%</td>
+                    <td>{{ "%.2f"|format(s.lowest_percentage) }}%</td>
+                    <td><span class="badge {{ s.grade_badge }}">{{ s.grade }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-secondary py-4">No marks recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h3 class="h5 fw-bold mb-3">Progress Trend</h3>
+    {% if dashboard.chart_data.progressTrend.supported %}
+    <div class="chart-container"><canvas id="studentProgressChart"></canvas></div>
+    {% else %}
+    <div class="empty-state">A progress trend chart appears automatically once marks are recorded across at least two dates.</div>
+    {% endif %}
+</div>
+<script type="application/json" id="studentDashboardData">{{ dashboard.chart_data | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/student_dashboard.js') }}"></script>
+{% endblock %}

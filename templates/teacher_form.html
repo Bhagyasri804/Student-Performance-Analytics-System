@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Teacher' if teacher else 'Add Teacher' }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm p-4">
+            <h2 class="fw-bold mb-1">{{ 'Edit Teacher' if teacher else 'Create Teacher Account' }}</h2>
+            <p class="text-secondary mb-4">
+                {{ 'Update teacher profile details.' if teacher else 'Creates a Teacher login account linked to a teacher profile.' }}
+            </p>
+
+            <form method="POST" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label class="form-label">Full Name *</label>
+                    <input type="text" name="full_name" class="form-control {{ 'is-invalid' if errors.get('full_name') else '' }}"
+                           value="{{ form_data.get('full_name', '') }}" maxlength="100" required>
+                    <div class="invalid-feedback">{{ errors.get('full_name', '') }}</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email Address *</label>
+                        <input type="email" name="email" class="form-control {{ 'is-invalid' if errors.get('email') else '' }}"
+                               value="{{ form_data.get('email', '') }}" maxlength="150" required>
+                        <div class="invalid-feedback">{{ errors.get('email', '') }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Employee ID</label>
+                        <input type="text" name="employee_id" class="form-control {{ 'is-invalid' if errors.get('employee_id') else '' }}"
+                               value="{{ form_data.get('employee_id', '') }}" maxlength="50" placeholder="Optional">
+                        <div class="invalid-feedback">{{ errors.get('employee_id', '') }}</div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Department</label>
+                    <input type="text" name="department" class="form-control"
+                           value="{{ form_data.get('department', '') }}" maxlength="100" placeholder="e.g. Mathematics">
+                </div>
+
+                {% if not teacher %}
+                <div class="mb-3">
+                    <label class="form-label">Username *</label>
+                    <input type="text" name="username" class="form-control {{ 'is-invalid' if errors.get('username') else '' }}"
+                           value="{{ form_data.get('username', '') }}" maxlength="50" required>
+                    <div class="invalid-feedback">{{ errors.get('username', '') }}</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Password *</label>
+                        <input type="password" name="password" class="form-control {{ 'is-invalid' if errors.get('password') else '' }}"
+                               minlength="8" maxlength="128" required>
+                        <div class="invalid-feedback">{{ errors.get('password', '') }}</div>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Confirm Password *</label>
+                        <input type="password" name="confirm_password" class="form-control {{ 'is-invalid' if errors.get('confirm_password') else '' }}"
+                               minlength="8" maxlength="128" required>
+                        <div class="invalid-feedback">{{ errors.get('confirm_password', '') }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">{{ 'Update Teacher' if teacher else 'Create Teacher' }}</button>
+                    <a href="{{ url_for('teachers.list_teachers') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

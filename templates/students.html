@@ -1,24 +1,38 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Student Management{% endblock %}
+{% block title %}{{ 'My Students' if current_user and current_user.role == 'Teacher' else 'Student Management' }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2 class="fw-bold">Student Management</h2>
-        <p class="text-secondary">Register and manage student records.</p>
+        <h2 class="fw-bold">{{ 'My Assigned Students' if current_user and current_user.role == 'Teacher' else 'Student Management' }}</h2>
+        <p class="text-secondary">{{ 'View and search students in your assigned classes.' if current_user and current_user.role == 'Teacher' else 'Register and manage student records.' }}</p>
     </div>
+    {% if current_user and current_user.role == 'Admin' %}
     <a href="{{ url_for('students.add_student') }}" class="btn btn-primary">
         + Add Student
     </a>
+    {% endif %}
 </div>
+
+{% if teacher_unassigned %}
+<div class="alert alert-info">No classes are currently assigned to your teacher account. Contact an Admin to assign classes.</div>
+{% endif %}
 
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-9">
+        <div class="col-md-6">
             <input type="search" name="search" class="form-control"
                    placeholder="Search name, roll number or class..."
                    value="{{ search }}">
+        </div>
+        <div class="col-md-3">
+            <select name="class_name" class="form-select">
+                <option value="">All Classes</option>
+                {% for cls in class_options %}
+                <option value="{{ cls }}" {{ 'selected' if class_filter|lower == cls|lower else '' }}>{{ cls }}</option>
+                {% endfor %}
+            </select>
         </div>
         <div class="col-md-3 d-flex gap-2">
             <button class="btn btn-primary flex-fill">Search</button>
@@ -42,15 +56,21 @@
                 {% for student in students %}
                 <tr>
                     <td>{{ student.roll_number }}</td>
-                    <td class="fw-semibold">{{ student.name }}</td>
+                    <td>
+                        <a href="{{ url_for('students.student_detail', student_id=student.id) }}"
+                           class="fw-semibold text-decoration-none">{{ student.name }}</a>
+                    </td>
                     <td>{{ student.email or '-' }}</td>
                     <td>{{ student.class_name }}</td>
                     <td>
                         <div class="d-flex gap-2">
+                            <a href="{{ url_for('students.student_detail', student_id=student.id) }}"
+                               class="btn btn-sm btn-outline-secondary">Details</a>
+
+                            {% if current_user and current_user.role == 'Admin' %}
                             <a href="{{ url_for('students.edit_student', student_id=student.id) }}"
                                class="btn btn-sm btn-outline-primary">Edit</a>
 
-                            {% if current_user and current_user.role == 'Admin' %}
                             <form method="POST"
                                   action="{{ url_for('students.delete_student', student_id=student.id) }}"
                                   onsubmit="return confirm('Delete this student?')">

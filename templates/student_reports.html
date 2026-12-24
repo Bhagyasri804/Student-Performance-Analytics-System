@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Reports{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">My Academic Reports</h2>
+        <p class="text-secondary mb-0">Export only your own verified academic and attendance records.</p>
+    </div>
+    <a href="{{ url_for('dashboard.student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">Student Summary Report</h3>
+            <p class="text-secondary small mb-4">Your overall average percentage, grade, and attendance summary.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='students', fmt='csv') }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='students', fmt='xlsx') }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">My Marks Report</h3>
+            <p class="text-secondary small mb-4">Detailed subject-wise and exam-wise marks with grades.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='marks', fmt='csv') }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='marks', fmt='xlsx') }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">My Attendance Report</h3>
+            <p class="text-secondary small mb-4">Complete date-by-date attendance history.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='attendance', fmt='csv') }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='attendance', fmt='xlsx') }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

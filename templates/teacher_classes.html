@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My Classes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">My Assigned Classes</h2>
+        <p class="text-secondary mb-0">Classes assigned to your teaching profile.</p>
+    </div>
+    <a href="{{ url_for('dashboard.teacher_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+{% if dashboard and dashboard.class_performance %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    {% for cls in dashboard.class_performance %}
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">{{ cls.class_name }}</h3>
+            <p class="text-secondary small mb-3">
+                {{ cls.student_count }} {{ 'student' if cls.student_count == 1 else 'students' }} ·
+                {{ cls.exam_count }} marks entries
+            </p>
+            <div class="mb-3">
+                <span class="text-secondary small">Average Score: </span>
+                <span class="fw-bold">
+                    {{ "%.2f"|format(cls.average_percentage) ~ '%' if cls.average_percentage is not none else 'N/A' }}
+                </span>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{{ url_for('students.list_students', class_name=cls.class_name) }}" class="btn btn-sm btn-primary">View Students</a>
+                <a href="{{ url_for('attendance.record_attendance', class_name=cls.class_name) }}" class="btn btn-sm btn-outline-primary">Record Attendance</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+    No classes are currently assigned to you. Please contact an Admin to configure your assignments.
+</div>
+{% endif %}
+{% endblock %}

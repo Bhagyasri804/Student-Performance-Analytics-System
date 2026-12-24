@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Subject Details — {{ detail.subject.subject_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">{{ detail.subject.subject_name }} ({{ detail.subject.subject_code }})</h2>
+        <p class="text-secondary mb-0">Subject performance breakdown across authorized students.</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if current_user.role == 'Admin' %}
+        <a href="{{ url_for('subjects.edit_subject', subject_id=detail.subject.id) }}" class="btn btn-outline-primary btn-sm">Edit Subject</a>
+        {% endif %}
+        <a href="{{ url_for('subjects.list_subjects') }}" class="btn btn-outline-secondary btn-sm">Back to Subjects</a>
+    </div>
+</div>
+
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Students</div><div class="fs-4 fw-bold">{{ detail.student_count }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Average %</div><div class="fs-4 fw-bold">{{ "%.2f"|format(detail.average_percentage) ~ '%' if detail.average_percentage is not none else 'N/A' }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Highest %</div><div class="fs-4 fw-bold text-success">{{ "%.2f"|format(detail.highest_percentage) ~ '%' if detail.highest_percentage is not none else 'N/A' }}</div></div></div>
+    <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Lowest %</div><div class="fs-4 fw-bold text-danger">{{ "%.2f"|format(detail.lowest_percentage) ~ '%' if detail.lowest_percentage is not none else 'N/A' }}</div></div></div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h3 class="h5 fw-bold mb-3">Recorded Student Marks</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Roll</th><th>Student</th><th>Class</th><th>Exam</th><th>Marks</th><th>Percentage</th><th>Grade</th></tr></thead>
+            <tbody>
+                {% for m in detail.marks %}
+                <tr>
+                    <td>{{ m.roll_number }}</td>
+                    <td><a href="{{ url_for('students.student_detail', student_id=m.student_id) }}" class="fw-semibold text-decoration-none">{{ m.student_name }}</a></td>
+                    <td>{{ m.class_name }}</td>
+                    <td>{{ m.exam_name }}</td>
+                    <td>{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                    <td>{{ "%.2f"|format(m.percentage) }}%</td>
+                    <td><span class="badge {{ m.grade_badge }}">{{ m.grade }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-secondary py-3">No marks recorded for this subject yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
