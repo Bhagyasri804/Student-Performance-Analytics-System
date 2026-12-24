@@ -13,7 +13,26 @@
 </div>
 
 <div class="card shadow-sm p-4 mb-4">
-    <h3 class="h5 fw-bold mb-3">Subject-wise Breakdown</h3>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h3 class="h5 fw-bold mb-0">Subject-wise Breakdown</h3>
+        <form method="GET" class="d-flex align-items-center gap-2">
+            <label for="subjectPerformanceSort" class="small text-secondary text-nowrap mb-0">Sort by:</label>
+            <select id="subjectPerformanceSort"
+                    name="sort"
+                    class="form-select form-select-sm"
+                    style="min-width: 210px;"
+                    aria-label="Sort subject performance"
+                    onchange="this.form.submit()">
+                <option value="" {{ 'selected' if not sort else '' }}>Default Order</option>
+                {% for key, label in sort_options %}
+                <option value="{{ key }}" {{ 'selected' if sort == key else '' }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <noscript>
+                <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+            </noscript>
+        </form>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -28,7 +47,7 @@
                 </tr>
             </thead>
             <tbody>
-                {% for s in dashboard.subject_summary %}
+                {% for s in subjects %}
                 <tr class="{{ 'highest-marks-row' if s.is_highest_marks else '' }}">
                     <td class="fw-semibold">{{ s.subject_name }} ({{ s.subject_code }})</td>
                     <td>{{ s.exam_count }}</td>

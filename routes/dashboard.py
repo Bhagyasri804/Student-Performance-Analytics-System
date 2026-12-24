@@ -1,6 +1,9 @@
 from flask import Blueprint, abort, current_app, g, render_template, request
 
 from analytics.admin_analytics import get_admin_dashboard_data
+from analytics.grading import (
+    ALLOWED_SUBJECT_SORTS, SUBJECT_SORT_OPTIONS, sort_subject_performance,
+)
 from analytics.student_analytics import get_student_dashboard_data
 from analytics.teacher_analytics import get_teacher_dashboard_data
 from auth_utils import (
@@ -137,7 +140,16 @@ def student_attendance():
 @roles_required(ROLE_STUDENT)
 def student_performance():
     data = _get_student_data_or_403()
-    return render_template("student_performance.html", dashboard=data)
+    raw_sort = request.args.get("sort", "").strip()
+    sort = raw_sort if raw_sort in ALLOWED_SUBJECT_SORTS else ""
+    sorted_subjects = sort_subject_performance(data["subject_summary"], sort)
+    return render_template(
+        "student_performance.html",
+        dashboard=data,
+        subjects=sorted_subjects,
+        sort=sort,
+        sort_options=SUBJECT_SORT_OPTIONS,
+    )
 
 
 @dashboard_bp.route("/student/reports")

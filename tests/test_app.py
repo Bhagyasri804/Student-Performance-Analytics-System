@@ -1301,5 +1301,120 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertNotIn("Kiran", s_marks)
 
 
+    def test_subject_performance_sorting_and_scoping(self):
+        from analytics.grading import sort_subject_performance
+
+        sample = [
+            {"subject_name": "zoology", "subject_code": "Z1", "average_percentage": 82.0, "grade": "A"},
+            {"subject_name": "Algebra", "subject_code": "A1", "average_percentage": 82.0, "grade": "A"},
+            {"subject_name": "Chemistry", "subject_code": "C1", "average_percentage": None, "grade": "N/A"},
+            {"subject_name": "Biology", "subject_code": "B1", "average_percentage": 91.0, "grade": "A+"},
+            {"subject_name": "Physics", "subject_code": "P1", "average_percentage": 45.0, "grade": "D"},
+        ]
+
+        # Default & invalid sort fall back to avg desc (nulls last), name tie-break A-Z
+        for key in ("", "invalid_sort"):
+            self.assertEqual(
+                [s["subject_name"] for s in sort_subject_performance(sample, key)],
+                ["Biology", "Algebra", "zoology", "Physics", "Chemistry"],
+            )
+
+        self.assertEqual(
+            [s["subject_name"] for s in sort_subject_performance(sample, "name_asc")],
+            ["Algebra", "Biology", "Chemistry", "Physics", "zoology"],
+        )
+        self.assertEqual(
+            [s["subject_name"] for s in sort_subject_performance(sample, "name_desc")],
+            ["zoology", "Physics", "Chemistry", "Biology", "Algebra"],
+        )
+        self.assertEqual(
+            [s["subject_name"] for s in sort_subject_performance(sample, "avg_desc")],
+            ["Biology", "Algebra", "zoology", "Physics", "Chemistry"],
+        )
+        self.assertEqual(
+            [s["subject_name"] for s in sort_subject_performance(sample, "avg_asc")],
+            ["Physics", "Algebra", "zoology", "Biology", "Chemistry"],
+        )
+        self.assertEqual(
+            [s["subject_name"] for s in sort_subject_performance(sample, "grade_desc")],
+            ["Biology", "Algebra", "zoology", "Physics", "Chemistry"],
+        )
+
+        # Integration test on /student/performance with role scoping preserved
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "SP-1", "name": "Sort Student",
+            "email": "sp@school.edu", "class_name": "10A",
+        })
+        for code, name, score in [("Z101", "Zoology", "92"), ("A101", "Algebra", "60"), ("M101", "Music", "60")]:
+            self.client.post("/subjects/add", data={
+                "csrf_token": csrf, "subject_code": code, "subject_name": name,
+            })
+        for sid, score in [(1, "92"), (2, "60"), (3, "60")]:
+            self.client.post("/marks/add", data={
+                "csrf_token": csrf, "student_id": "1", "subject_id": str(sid),
+                "exam_name": "Midterm", "marks_obtained": score, "max_marks": "100",
+            })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "SP Teacher",
+            "email": "spt@school.edu", "username": "sp_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Sort Student",
+            "email": "sp.u@school.edu", "username": "sp_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        # Admin & Teacher cannot access Student-only /student/performance
+        self.assertEqual(self.client.get("/student/performance").status_code, 403)
+        self._logout()
+
+        self._login("sp_t", "TeacherPass!2026")
+        self.assertEqual(self.client.get("/student/performance").status_code, 403)
+        self._logout()
+
+        # Student sees all 5 sort options, selected option persists, Highest Marks & Grade Legend remain
+        self._login("sp_s", "StudentPass!2026")
+
+        def positions(html, names):
+            return [html.index(n) for n in names]
+
+        az = self.client.get("/student/performance?sort=name_asc").get_data(as_text=True)
+        self.assertIn('<option value="name_asc" selected>Subject Name: A–Z</option>', az)
+        pos = positions(az, ["Algebra (A101)", "Music (M101)", "Zoology (Z101)"])
+        self.assertEqual(pos, sorted(pos))
+        self.assertEqual(az.count("data-highest-marks-badge"), 1)
+        self.assertIn("data-grade-legend", az)
+
+        za = self.client.get("/student/performance?sort=name_desc").get_data(as_text=True)
+        self.assertIn('<option value="name_desc" selected>Subject Name: Z–A</option>', za)
+        pos = positions(za, ["Zoology (Z101)", "Music (M101)", "Algebra (A101)"])
+        self.assertEqual(pos, sorted(pos))
+
+        low = self.client.get("/student/performance?sort=avg_asc").get_data(as_text=True)
+        self.assertIn('<option value="avg_asc" selected>Average %: Lowest First</option>', low)
+        pos = positions(low, ["Algebra (A101)", "Music (M101)", "Zoology (Z101)"])
+        self.assertEqual(pos, sorted(pos))
+
+        high = self.client.get("/student/performance?sort=avg_desc").get_data(as_text=True)
+        pos = positions(high, ["Zoology (Z101)", "Algebra (A101)", "Music (M101)"])
+        self.assertEqual(pos, sorted(pos))
+
+        grade = self.client.get("/student/performance?sort=grade_desc").get_data(as_text=True)
+        self.assertIn('<option value="grade_desc" selected>Grade: Highest to Lowest</option>', grade)
+        pos = positions(grade, ["Zoology (Z101)", "Algebra (A101)", "Music (M101)"])
+        self.assertEqual(pos, sorted(pos))
+
+        invalid = self.client.get("/student/performance?sort=bad_value").get_data(as_text=True)
+        self.assertIn('<option value="" selected>Default Order</option>', invalid)
+        pos = positions(invalid, ["Zoology (Z101)", "Algebra (A101)", "Music (M101)"])
+        self.assertEqual(pos, sorted(pos))
+
+
 if __name__ == "__main__":
     unittest.main()
