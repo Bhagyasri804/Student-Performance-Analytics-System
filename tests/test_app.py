@@ -484,6 +484,8 @@ class FullApplicationWorkflowTests(unittest.TestCase):
 
         admin_html = self.client.get("/admin/dashboard").get_data(as_text=True)
         self.assertIn("data-dashboard-refresh", admin_html)
+        self.assertIn("data-dashboard-last-updated", admin_html)
+        self.assertIn("Last updated:", admin_html)
         self.assertIn('id="dashboardRefreshError"', admin_html)
         self.assertIn("dashboard_refresh.js", admin_html)
 
@@ -531,6 +533,8 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self._login("refresh_t", "TeacherPass!2026")
         t_html = self.client.get("/teacher/dashboard").get_data(as_text=True)
         self.assertIn("data-dashboard-refresh", t_html)
+        self.assertIn("data-dashboard-last-updated", t_html)
+        self.assertIn("Last updated:", t_html)
         self.assertIn('id="dashboardRefreshError"', t_html)
         self.assertIn("dashboard_refresh.js", t_html)
 
@@ -549,6 +553,8 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self._login("live_s", "StudentPass!2026")
         s_html = self.client.get("/student/dashboard").get_data(as_text=True)
         self.assertIn("data-dashboard-refresh", s_html)
+        self.assertIn("data-dashboard-last-updated", s_html)
+        self.assertIn("Last updated:", s_html)
         self.assertIn('id="dashboardRefreshError"', s_html)
         self.assertIn("dashboard_refresh.js", s_html)
         self.assertIn("88.00%", s_html)
