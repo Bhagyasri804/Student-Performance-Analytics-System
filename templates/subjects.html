@@ -1,0 +1,73 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Subject Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Subject Management</h2>
+        <p class="text-muted">Add and manage academic subjects.</p>
+    </div>
+    <a href="{{ url_for('subjects.add_subject') }}" class="btn btn-primary">
+        + Add Subject
+    </a>
+</div>
+
+<div class="card shadow-sm p-4">
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-md-9">
+            <input type="text" name="search" class="form-control"
+                   placeholder="Search by subject name or code"
+                   value="{{ search }}">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary w-100">Search</button>
+            <a href="{{ url_for('subjects.list_subjects') }}"
+               class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Subject Code</th>
+                    <th>Subject Name</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for subject in subjects %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ subject.subject_code }}</td>
+                    <td>{{ subject.subject_name }}</td>
+                    <td>
+                        <a href="{{ url_for('subjects.edit_subject', subject_id=subject.id) }}"
+                           class="btn btn-sm btn-outline-primary">Edit</a>
+
+                        <form method="POST"
+                              action="{{ url_for('subjects.delete_subject', subject_id=subject.id) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('Delete this subject?')">
+                            <button class="btn btn-sm btn-outline-danger">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                        No subjects found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted mb-0">Total subjects: {{ subjects|length }}</p>
+</div>
+{% endblock %}
