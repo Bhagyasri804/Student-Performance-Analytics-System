@@ -5,6 +5,7 @@ from database import init_db
 from routes.students import students_bp
 from routes.subjects import subjects_bp
 from routes.marks import marks_bp
+from routes.analytics import analytics_bp
 
 
 def create_app():
@@ -14,6 +15,7 @@ def create_app():
     app.register_blueprint(students_bp)
     app.register_blueprint(subjects_bp)
     app.register_blueprint(marks_bp)
+    app.register_blueprint(analytics_bp)
 
     @app.cli.command("init-db")
     def initialize_database():
