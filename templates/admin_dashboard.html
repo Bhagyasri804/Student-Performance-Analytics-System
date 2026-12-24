@@ -99,6 +99,46 @@
                 </div>
             </div>
 
+            <div class="quick-search mb-4"
+                 data-quick-search
+                 data-search-url="{{ url_for('students.quick_search') }}">
+                <label for="quickStudentSearch" class="visually-hidden">
+                    Quick search students by name or roll number
+                </label>
+                <div class="input-group input-group-sm shadow-sm">
+                    <span class="input-group-text bg-white text-secondary border-end-0" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="14"
+                             height="14"
+                             fill="currentColor"
+                             viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                        </svg>
+                    </span>
+                    <input type="search"
+                           id="quickStudentSearch"
+                           class="form-control border-start-0"
+                           placeholder="Quick search student by name or roll number..."
+                           autocomplete="off"
+                           maxlength="100"
+                           role="combobox"
+                           aria-autocomplete="list"
+                           aria-expanded="false"
+                           aria-controls="quickStudentResults"
+                           aria-activedescendant="">
+                    <button type="button"
+                            class="btn btn-outline-secondary d-none"
+                            data-quick-search-clear
+                            aria-label="Clear student search">
+                        Clear
+                    </button>
+                </div>
+                <ul id="quickStudentResults"
+                    class="quick-search-dropdown shadow d-none"
+                    role="listbox"
+                    aria-label="Matching students"></ul>
+            </div>
+
             {% include "_dashboard_refresh_alert.html" %}
 
             <!-- Summary KPI Cards -->
@@ -649,4 +689,5 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard_refresh.js') }}"></script>
+<script src="{{ url_for('static', filename='js/quick_student_search.js') }}"></script>
 {% endblock %}
