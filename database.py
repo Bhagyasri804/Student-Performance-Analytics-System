@@ -81,6 +81,14 @@ def _backfill_teacher_profiles(connection):
 
 
 def _ensure_indexes(connection):
+    # Upgrade legacy non-unique idx_attendance_student_date if present
+    att_indexes = {
+        row[1]: row[2]
+        for row in connection.execute("PRAGMA index_list(attendance)").fetchall()
+    }
+    if att_indexes.get("idx_attendance_student_date") == 0:
+        connection.execute("DROP INDEX IF EXISTS idx_attendance_student_date")
+
     connection.executescript("""
         CREATE INDEX IF NOT EXISTS idx_students_class_name
         ON students (class_name COLLATE NOCASE);

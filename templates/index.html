@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Student Performance Analytics System{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="hero-section shadow-sm mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="hero-badge mb-3">Academic Management &amp; Analytics</span>
+            <h1 class="display-5 fw-bold mb-3">
+                Student Performance Analytics System
+            </h1>
+            <p class="hero-subtitle mb-4">
+                A unified Flask and SQLite platform for managing students, faculty assignments,
+                subjects, examination marks, attendance records, role-based dashboards,
+                and exportable academic reports.
+            </p>
+            <div class="d-flex gap-3 flex-wrap">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-light btn-lg fw-semibold px-4 text-primary">
+                    Sign In
+                </a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg px-4">
+                    Create Account
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white text-dark rounded-4 p-4 shadow-sm">
+                <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Platform Highlights</h2>
+                <ul class="list-unstyled mb-0 d-grid gap-2 small">
+                    <li class="d-flex justify-content-between border-bottom pb-2">
+                        <span class="text-secondary">Role Dashboards</span>
+                        <span class="fw-semibold">Admin · Teacher · Student</span>
+                    </li>
+                    <li class="d-flex justify-content-between border-bottom pb-2">
+                        <span class="text-secondary">Data Engine</span>
+                        <span class="fw-semibold">SQLite with Foreign Keys</span>
+                    </li>
+                    <li class="d-flex justify-content-between border-bottom pb-2">
+                        <span class="text-secondary">Security</span>
+                        <span class="fw-semibold">CSRF · RBAC · Werkzeug</span>
+                    </li>
+                    <li class="d-flex justify-content-between">
+                        <span class="text-secondary">Exports</span>
+                        <span class="fw-semibold">CSV &amp; Excel (.xlsx)</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="h3 fw-bold mb-1">Core Capabilities</h2>
+        <p class="text-secondary mb-0">Built for accurate, database-driven academic tracking and reporting.</p>
+    </div>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3">
+        <div class="col">
+            <div class="feature-card">
+                <div class="feature-index">01</div>
+                <h3 class="h6 fw-bold mb-2">Student &amp; Faculty Records</h3>
+                <p class="small text-secondary mb-0">
+                    Manage student profiles, classes, subjects, teacher profiles, and class/subject assignments.
+                </p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="feature-card">
+                <div class="feature-index">02</div>
+                <h3 class="h6 fw-bold mb-2">Marks &amp; Attendance</h3>
+                <p class="small text-secondary mb-0">
+                    Record exam marks with automatic percentages and grades, plus single or bulk class attendance.
+                </p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="feature-card">
+                <div class="feature-index">03</div>
+                <h3 class="h6 fw-bold mb-2">Visual Analytics</h3>
+                <p class="small text-secondary mb-0">
+                    Interactive Chart.js insights for class distribution, subject averages, attendance, and trends.
+                </p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="feature-card">
+                <div class="feature-index">04</div>
+                <h3 class="h6 fw-bold mb-2">Secure Reports</h3>
+                <p class="small text-secondary mb-0">
+                    Role-scoped CSV and Excel exports with strict authorization and spreadsheet injection protection.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-3">
+    <div class="text-center mb-4">
+        <h2 class="h3 fw-bold mb-1">Built for Every Academic Role</h2>
+        <p class="text-secondary mb-0">Three independent dashboards powered by strict server-side access control.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 role-card role-admin">
+                <h3 class="h5 fw-bold mb-3">Administrator</h3>
+                <ul>
+                    <li>Complete student, teacher, subject, and user management</li>
+                    <li>Assign classes and subjects to faculty</li>
+                    <li>Full marks, attendance, and school-wide analytics</li>
+                    <li>Download comprehensive CSV and Excel reports</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 role-card role-teacher">
+                <h3 class="h5 fw-bold mb-3">Teacher</h3>
+                <ul>
+                    <li>Dedicated workspace for assigned classes and subjects</li>
+                    <li>Enter and update authorized marks and attendance</li>
+                    <li>Identify top performers and students needing attention</li>
+                    <li>Export scoped academic and attendance reports</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 role-card role-student">
+                <h3 class="h5 fw-bold mb-3">Student</h3>
+                <ul>
+                    <li>Personalized dashboard linked to your student record</li>
+                    <li>View marks, grades, exam results, and attendance</li>
+                    <li>Track highest/lowest subjects and progress trends</li>
+                    <li>Download personal academic and attendance reports</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

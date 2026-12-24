@@ -231,7 +231,9 @@ def edit_teacher(teacher_id):
 
             if not full_name or not _is_valid_full_name(full_name):
                 errors["full_name"] = "Please enter a valid full name."
-            if email and (len(email) > 150 or not EMAIL_PATTERN.fullmatch(email)):
+            if teacher["user_id"] and not email:
+                errors["email"] = "Email address is required for linked teacher accounts."
+            elif email and (len(email) > 150 or not EMAIL_PATTERN.fullmatch(email)):
                 errors["email"] = "Please enter a valid email address."
 
             if errors:

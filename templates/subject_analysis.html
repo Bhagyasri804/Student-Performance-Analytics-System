@@ -1,16 +1,28 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
+
+{% block title %}Subject-wise Performance Analysis{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2>Subject-wise Performance Analysis</h2>
-    <p class="text-muted">
-        Compare student performance across all subjects.
-    </p>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Subject-wise Performance Analysis</h2>
+        <p class="text-secondary mb-0">
+            Compare student performance across authorized subjects.
+        </p>
+    </div>
+    {% if current_user and current_user.role in ('Admin', 'Teacher') %}
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('analytics.overview') }}" class="btn btn-outline-primary btn-sm">Analytics Overview</a>
+        <a href="{{ url_for('reports.reports_hub') }}" class="btn btn-primary btn-sm">Export Reports</a>
+    </div>
+    {% endif %}
+</div>
 
+<div class="card shadow-sm p-4">
     {% if subjects %}
     <div class="table-responsive">
-        <table class="table table-bordered table-striped align-middle">
-            <thead class="table-dark">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
                 <tr>
                     <th>Subject Code</th>
                     <th>Subject</th>
@@ -19,23 +31,27 @@
                     <th>Average (%)</th>
                     <th>Highest (%)</th>
                     <th>Lowest (%)</th>
+                    <th>Grade</th>
                 </tr>
             </thead>
             <tbody>
                 {% for subject in subjects %}
                 <tr>
                     <td>{{ subject.subject_code }}</td>
-                    <td>{{ subject.subject_name }}</td>
+                    <td class="fw-semibold">{{ subject.subject_name }}</td>
                     <td>{{ subject.student_count }}</td>
                     <td>{{ subject.exam_count }}</td>
                     <td>
-                        {{ subject.average_percentage if subject.average_percentage is not none else "N/A" }}
+                        {{ "%.2f"|format(subject.average_percentage) ~ '%' if subject.average_percentage is not none else 'N/A' }}
                     </td>
                     <td>
-                        {{ subject.highest_percentage if subject.highest_percentage is not none else "N/A" }}
+                        {{ "%.2f"|format(subject.highest_percentage) ~ '%' if subject.highest_percentage is not none else 'N/A' }}
                     </td>
                     <td>
-                        {{ subject.lowest_percentage if subject.lowest_percentage is not none else "N/A" }}
+                        {{ "%.2f"|format(subject.lowest_percentage) ~ '%' if subject.lowest_percentage is not none else 'N/A' }}
+                    </td>
+                    <td>
+                        <span class="badge {{ subject.grade_badge }}">{{ subject.grade }}</span>
                     </td>
                 </tr>
                 {% endfor %}
@@ -43,7 +59,7 @@
         </table>
     </div>
     {% else %}
-    <div class="alert alert-info">
+    <div class="alert alert-info mb-0">
         No subjects are available for analysis.
     </div>
     {% endif %}

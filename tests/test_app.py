@@ -1,0 +1,482 @@
+import io
+import json
+import os
+import re
+import sqlite3
+import tempfile
+import unittest
+
+from openpyxl import load_workbook
+
+from app import create_app
+from database import get_connection, init_db
+
+
+def _extract_csrf(html):
+    match = re.search(
+        r'name=["\']csrf_token["\']\s+value=["\']([^"\']+)["\']',
+        html,
+    )
+    if not match:
+        raise AssertionError("CSRF token input not found in HTML")
+    return match.group(1)
+
+
+class FullApplicationWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.db_path = os.path.join(self.tmpdir.name, "test_analytics.db")
+        self.app = create_app({"DATABASE": self.db_path, "TESTING": True})
+        self.client = self.app.test_client()
+        self.runner = self.app.test_cli_runner()
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def _csrf(self, path="/auth/login"):
+        return _extract_csrf(self.client.get(path).get_data(as_text=True))
+
+    def _session_csrf(self):
+        with self.client.session_transaction() as sess:
+            return sess["_csrf_token"]
+
+    def _login(self, identifier, password):
+        csrf = self._csrf("/auth/login")
+        return self.client.post(
+            "/auth/login",
+            data={
+                "csrf_token": csrf,
+                "identifier": identifier,
+                "password": password,
+            },
+        )
+
+    def _logout(self):
+        with self.client.session_transaction() as sess:
+            csrf = sess.get("_csrf_token")
+        if csrf:
+            return self.client.post("/auth/logout", data={"csrf_token": csrf})
+        return None
+
+    def _create_first_admin(self):
+        result = self.runner.invoke(
+            args=[
+                "create-admin",
+                "--full-name", "System Admin",
+                "--email", "admin@school.edu",
+                "--username", "sysadmin",
+            ],
+            input="AdminPass!2026\nAdminPass!2026\n",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        return result
+
+    def test_landing_page_and_health_endpoint(self):
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn("text/html", home.content_type)
+        body = home.get_data(as_text=True)
+        self.assertIn("Student Performance Analytics System", body)
+        self.assertIn("/auth/login", body)
+        self.assertIn("/auth/register", body)
+
+        health = self.client.get("/health")
+        self.assertEqual(health.status_code, 200)
+        payload = json.loads(health.get_data(as_text=True))
+        self.assertEqual(payload["status"], "Running")
+        self.assertEqual(payload["database"], "SQLite")
+        self.assertEqual(payload["database_status"], "ok")
+
+        missing = self.client.get("/does-not-exist")
+        self.assertEqual(missing.status_code, 404)
+        self.assertIn("Page Not Found", missing.get_data(as_text=True))
+
+    def test_create_admin_cli_validation_and_duplicate_checks(self):
+        # Weak password rejected
+        weak = self.runner.invoke(
+            args=[
+                "create-admin",
+                "--full-name", "Bad Admin",
+                "--email", "bad@school.edu",
+                "--username", "badadmin",
+            ],
+            input="weak\nweak\n",
+        )
+        self.assertNotEqual(weak.exit_code, 0)
+
+        # Valid Admin created
+        ok = self._create_first_admin()
+        self.assertIn("created successfully", ok.output)
+
+        # Duplicate email/username rejected
+        dup = self.runner.invoke(
+            args=[
+                "create-admin",
+                "--full-name", "Dup Admin",
+                "--email", "ADMIN@SCHOOL.EDU",
+                "--username", "dupadmin",
+            ],
+            input="AdminPass!2026\nAdminPass!2026\n",
+        )
+        self.assertNotEqual(dup.exit_code, 0)
+        self.assertIn("already exists", dup.output)
+
+    def test_empty_database_dashboards_render_without_errors(self):
+        self._create_first_admin()
+        resp = self._login("sysadmin", "AdminPass!2026")
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.headers["Location"], "/admin/dashboard")
+
+        # Authenticated landing page redirects to dashboard
+        self.assertEqual(
+            self.client.get("/").headers["Location"], "/admin/dashboard"
+        )
+
+        dash = self.client.get("/admin/dashboard")
+        self.assertEqual(dash.status_code, 200)
+        text = dash.get_data(as_text=True)
+        self.assertIn("No student records yet", text)
+        self.assertIn("No graded subjects yet", text)
+        self.assertIn("No attendance records available", text)
+        self.assertIn("Insufficient historical data", text)
+        self.assertNotIn("Coming Soon", text)
+
+        for path in [
+            "/students/", "/teachers/", "/subjects/", "/marks/",
+            "/attendance/", "/analytics/", "/analytics/subjects",
+            "/reports/", "/users/", "/auth/register",
+        ]:
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+
+    def test_full_end_to_end_admin_teacher_student_workflow(self):
+        # 1. Create first Admin via CLI & verify login (both username & email)
+        self._create_first_admin()
+        self.assertEqual(
+            self._login("admin@school.edu", "WrongPass!1").status_code, 401
+        )
+        resp = self._login("admin@school.edu", "AdminPass!2026")
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.headers["Location"], "/admin/dashboard")
+        csrf = self._session_csrf()
+
+        # CSRF rejection without token
+        self.assertEqual(
+            self.client.post(
+                "/subjects/add",
+                data={"subject_code": "X", "subject_name": "Y"},
+            ).status_code,
+            400,
+        )
+
+        # 2. Add subjects
+        self.assertEqual(
+            self.client.post("/subjects/add", data={
+                "csrf_token": csrf, "subject_code": "MATH101", "subject_name": "Mathematics"
+            }).status_code,
+            302,
+        )
+        self.assertEqual(
+            self.client.post("/subjects/add", data={
+                "csrf_token": csrf, "subject_code": "SCI101", "subject_name": "Science"
+            }).status_code,
+            302,
+        )
+
+        # 3. Add students in two classes
+        self.assertEqual(
+            self.client.post("/students/add", data={
+                "csrf_token": csrf, "roll_number": "R001", "name": "Aarav Rao",
+                "email": "aarav@school.edu", "class_name": "10A",
+            }).status_code,
+            302,
+        )
+        self.assertEqual(
+            self.client.post("/students/add", data={
+                "csrf_token": csrf, "roll_number": "R002", "name": "Meera Nair",
+                "email": "meera@school.edu", "class_name": "10B",
+            }).status_code,
+            302,
+        )
+
+        # 4. Create Teacher account & assign ONLY class 10A and MATH101 (id=1)
+        self.assertEqual(
+            self.client.post("/teachers/add", data={
+                "csrf_token": csrf, "full_name": "Priya Teacher",
+                "email": "priya@school.edu", "username": "priya_t",
+                "employee_id": "EMP001", "department": "Mathematics",
+                "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+            }).status_code,
+            302,
+        )
+        # Missing email rejected when editing linked teacher
+        bad_edit = self.client.post("/teachers/edit/1", data={
+            "csrf_token": csrf, "full_name": "Priya Teacher",
+            "email": "", "employee_id": "EMP001", "department": "Math",
+        })
+        self.assertEqual(bad_edit.status_code, 400)
+
+        self.assertEqual(
+            self.client.post("/teachers/1/assignments", data={
+                "csrf_token": csrf, "action": "add_class", "class_name": "10A"
+            }).status_code,
+            302,
+        )
+        dup_cls = self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10a"
+        }, follow_redirects=True)
+        self.assertIn("already assigned", dup_cls.get_data(as_text=True).lower())
+        self.assertEqual(
+            self.client.post("/teachers/1/assignments", data={
+                "csrf_token": csrf, "action": "save_subjects", "subject_ids": ["1"]
+            }).status_code,
+            302,
+        )
+
+        # 5. Enter marks across two dates for real trend chart & improvement delta
+        conn = get_connection(self.db_path)
+        conn.execute(
+            "INSERT INTO marks (student_id, subject_id, exam_name, marks_obtained, max_marks, created_at) "
+            "VALUES (1, 1, 'Midterm', 70, 100, '2026-12-10 09:00:00')"
+        )
+        conn.execute(
+            "INSERT INTO marks (student_id, subject_id, exam_name, marks_obtained, max_marks, created_at) "
+            "VALUES (1, 1, 'Final', 90, 100, '2026-12-20 09:00:00')"
+        )
+        conn.execute(
+            "INSERT INTO marks (student_id, subject_id, exam_name, marks_obtained, max_marks, created_at) "
+            "VALUES (1, 2, 'Midterm', 82, 100, '2026-12-10 09:00:00')"
+        )
+        conn.execute(
+            "INSERT INTO marks (student_id, subject_id, exam_name, marks_obtained, max_marks, created_at) "
+            "VALUES (2, 1, 'Midterm', 44, 100, '2026-12-10 09:00:00')"
+        )
+        conn.commit()
+        conn.close()
+
+        # Duplicate marks rejected cleanly
+        dup_mark = self.client.post("/marks/add", data={
+            "csrf_token": csrf, "student_id": "1", "subject_id": "1",
+            "exam_name": "Midterm", "marks_obtained": "80", "max_marks": "100",
+        })
+        self.assertIn("already exist", dup_mark.get_data(as_text=True).lower())
+
+        # 6. Bulk & single attendance + duplicate prevention
+        bulk = self.client.post("/attendance/record", data={
+            "csrf_token": csrf, "mode": "bulk", "class_name": "10A",
+            "attendance_date": "2026-12-20", "status_1": "Present",
+        }, follow_redirects=True)
+        self.assertIn("Recorded attendance for 1 student", bulk.get_data(as_text=True))
+
+        dup_att = self.client.post("/attendance/record", data={
+            "csrf_token": csrf, "mode": "single", "student_id": "1",
+            "attendance_date": "2026-12-20", "status": "Absent",
+        })
+        self.assertIn("already exists", dup_att.get_data(as_text=True).lower())
+
+        # 7. Verify Admin Dashboard, analytics, users, CSV & Excel exports
+        adash = self.client.get("/admin/dashboard").get_data(as_text=True)
+        self.assertIn("Class-wise Performance Summary", adash)
+        self.assertIn("performanceTrendChart", adash)
+        self.assertIn("Meera Nair", adash)  # 44% -> attention table
+        self.assertNotIn("scrypt:", adash)
+
+        subj_page = self.client.get("/analytics/subjects").get_data(as_text=True)
+        self.assertIn("Mathematics", subj_page)
+        self.assertIn("Grade", subj_page)
+
+        for rtype in ("students", "subjects", "classes", "attendance", "marks"):
+            c_resp = self.client.get(f"/reports/export/{rtype}/csv")
+            self.assertEqual(c_resp.status_code, 200)
+            x_resp = self.client.get(f"/reports/export/{rtype}/xlsx")
+            self.assertEqual(x_resp.status_code, 200)
+            wb = load_workbook(io.BytesIO(x_resp.data))
+            self.assertGreaterEqual(wb.active.max_row, 2)
+
+        users_html = self.client.get("/users/").get_data(as_text=True)
+        self.assertNotIn("scrypt:", users_html)
+        self.assertIn("Total matching accounts: 2", users_html)
+
+        self._logout()
+
+        # 8. Public student registration (linked to student 1)
+        reg_csrf = self._csrf("/auth/register")
+        # Public Admin registration rejected with 403
+        self.assertEqual(
+            self.client.post("/auth/register", data={
+                "csrf_token": reg_csrf, "full_name": "Evil Admin",
+                "email": "evil@school.edu", "username": "evil_admin",
+                "password": "StrongPassword!1", "confirm_password": "StrongPassword!1",
+                "role": "Admin",
+            }).status_code,
+            403,
+        )
+        reg_ok = self.client.post("/auth/register", data={
+            "csrf_token": reg_csrf, "full_name": "Aarav Rao",
+            "email": "aarav.user@school.edu", "username": "aarav_u",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+        self.assertEqual(reg_ok.status_code, 302)
+        self.assertEqual(reg_ok.headers["Location"], "/auth/login")
+
+        # 9. Teacher workflow & strict scoping
+        t_login = self._login("priya_t", "TeacherPass!2026")
+        self.assertEqual(t_login.status_code, 302)
+        self.assertEqual(t_login.headers["Location"], "/teacher/dashboard")
+        t_csrf = self._session_csrf()
+
+        tdash = self.client.get("/teacher/dashboard").get_data(as_text=True)
+        self.assertIn("Aarav Rao", tdash)
+        self.assertNotIn("Meera Nair", tdash)
+
+        self.assertEqual(self.client.get("/teacher/classes").status_code, 200)
+        self.assertEqual(self.client.get("/students/1").status_code, 200)
+        self.assertEqual(self.client.get("/students/2").status_code, 403)
+        self.assertEqual(self.client.get("/subjects/1").status_code, 200)
+        self.assertEqual(self.client.get("/subjects/2").status_code, 403)
+        self.assertEqual(self.client.get("/admin/dashboard").status_code, 403)
+        self.assertEqual(self.client.get("/teachers/").status_code, 403)
+        self.assertEqual(self.client.get("/users/").status_code, 403)
+
+        # Authorized marks & attendance entry
+        self.assertEqual(
+            self.client.post("/marks/add", data={
+                "csrf_token": t_csrf, "student_id": "1", "subject_id": "1",
+                "exam_name": "Quiz", "marks_obtained": "18", "max_marks": "20",
+            }).status_code,
+            302,
+        )
+        self.assertEqual(
+            self.client.post("/marks/add", data={
+                "csrf_token": t_csrf, "student_id": "2", "subject_id": "1",
+                "exam_name": "Quiz", "marks_obtained": "18", "max_marks": "20",
+            }).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post("/attendance/record", data={
+                "csrf_token": t_csrf, "mode": "single", "student_id": "1",
+                "attendance_date": "2026-12-21", "status": "Late",
+            }).status_code,
+            302,
+        )
+        self.assertEqual(
+            self.client.post("/attendance/record", data={
+                "csrf_token": t_csrf, "mode": "single", "student_id": "2",
+                "attendance_date": "2026-12-21", "status": "Present",
+            }).status_code,
+            403,
+        )
+
+        # Scoped export excludes unassigned student
+        t_csv = self.client.get("/reports/export/students/csv").get_data(as_text=True)
+        self.assertIn("Aarav Rao", t_csv)
+        self.assertNotIn("Meera Nair", t_csv)
+        self.assertEqual(
+            self.client.get("/reports/export/marks/csv?class_name=10B").status_code, 403
+        )
+        self._logout()
+
+        # 10. Student workflow & strict personal isolation
+        s_login = self._login("aarav_u", "StudentPass!2026")
+        self.assertEqual(s_login.status_code, 302)
+        self.assertEqual(s_login.headers["Location"], "/student/dashboard")
+
+        sdash = self.client.get("/student/dashboard").get_data(as_text=True)
+        self.assertIn("Aarav Rao", sdash)
+        self.assertNotIn("Meera Nair", sdash)
+        self.assertIn("Progress Indicator", sdash)
+
+        for path in [
+            "/student/profile", "/student/marks", "/student/attendance",
+            "/student/performance", "/student/reports",
+        ]:
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+
+        for forbidden in [
+            "/admin/dashboard", "/teacher/dashboard", "/students/",
+            "/students/1", "/students/2", "/subjects/", "/marks/",
+            "/attendance/", "/teachers/", "/users/", "/analytics/",
+            "/reports/export/subjects/csv", "/reports/export/classes/xlsx",
+        ]:
+            self.assertEqual(self.client.get(forbidden).status_code, 403, forbidden)
+
+        # Personal CSV & Excel exports ignore spoofed student_id query param
+        s_csv = self.client.get("/reports/export/marks/csv?student_id=2").get_data(as_text=True)
+        self.assertIn("Aarav Rao", s_csv)
+        self.assertNotIn("Meera Nair", s_csv)
+
+        s_xlsx = self.client.get("/reports/export/attendance/xlsx")
+        self.assertEqual(s_xlsx.status_code, 200)
+        wb = load_workbook(io.BytesIO(s_xlsx.data))
+        cells = [c.value for r in wb.active.iter_rows() for c in r]
+        self.assertIn("Aarav Rao", cells)
+        self.assertNotIn("Meera Nair", cells)
+
+        # 11. Logout locks protected routes again & re-login works
+        self._logout()
+        self.assertEqual(self.client.get("/student/dashboard").status_code, 302)
+        self.assertEqual(
+            self._login("aarav_u", "StudentPass!2026").headers["Location"],
+            "/student/dashboard",
+        )
+
+    def test_legacy_migration_preserves_data_and_upgrades_indexes(self):
+        legacy_path = os.path.join(self.tmpdir.name, "legacy.db")
+        conn = sqlite3.connect(legacy_path)
+        conn.executescript("""
+            CREATE TABLE students (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                roll_number TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                email TEXT UNIQUE,
+                class_name TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE subjects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                subject_code TEXT UNIQUE NOT NULL,
+                subject_name TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE marks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL,
+                subject_id INTEGER NOT NULL,
+                exam_name TEXT NOT NULL,
+                marks_obtained REAL NOT NULL,
+                max_marks REAL NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE attendance (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL,
+                attendance_date DATE NOT NULL,
+                status TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX idx_attendance_student_date
+                ON attendance (student_id, attendance_date);
+            INSERT INTO students (roll_number, name, email, class_name)
+                VALUES ('L001', 'Legacy Student', 'legacy@school.edu', '9A');
+        """)
+        conn.commit()
+        conn.close()
+
+        init_db(legacy_path)
+        check = get_connection(legacy_path)
+        try:
+            self.assertEqual(
+                check.execute("SELECT COUNT(*) FROM students").fetchone()[0], 1
+            )
+            att_idxs = {
+                r[1]: r[2]
+                for r in check.execute("PRAGMA index_list(attendance)").fetchall()
+            }
+            self.assertEqual(att_idxs.get("idx_attendance_student_date"), 1)
+        finally:
+            check.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
