@@ -1,19 +1,18 @@
 .dashboard-shell {
-    max-width: 1400px;
-    margin: 28px auto 48px;
+    width: 100%;
 }
 
 .dashboard-sidebar {
     background: #172b4d;
     color: #e2e8f0;
     border-radius: 12px;
-    padding: 1.25rem;
+    padding: 1.15rem;
 }
 
 @media (min-width: 992px) {
     .dashboard-sidebar {
         position: sticky;
-        top: 24px;
+        top: 20px;
     }
 }
 
@@ -43,7 +42,7 @@
 
 .dashboard-sidebar .nav-link:hover,
 .dashboard-sidebar .nav-link.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
 }
 
@@ -65,7 +64,7 @@
 .kpi-card.kpi-attendance { border-top-color: #f59e0b; }
 
 .kpi-label {
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -73,10 +72,11 @@
 }
 
 .kpi-value {
-    font-size: 2rem;
+    font-size: clamp(1.55rem, 1.3rem + 0.6vw, 2.05rem);
     font-weight: 700;
     color: #172b4d;
     line-height: 1.15;
+    word-break: break-word;
 }
 
 .kpi-meta {
@@ -86,12 +86,25 @@
 
 .chart-container {
     position: relative;
-    height: 270px;
+    height: 240px;
     width: 100%;
+    min-width: 0;
+}
+
+@media (min-width: 768px) {
+    .chart-container {
+        height: 270px;
+    }
+}
+
+@media (min-width: 1400px) {
+    .chart-container {
+        height: 300px;
+    }
 }
 
 .empty-state {
-    min-height: 210px;
+    min-height: 200px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -131,7 +144,7 @@
     color: #263449;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
-    padding: 1.1rem;
+    padding: 1.15rem;
     background: #ffffff;
     height: 100%;
     transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
@@ -170,6 +183,7 @@
     gap: 1rem;
     padding: 0.85rem 0;
     border-bottom: 1px solid #edf2f7;
+    flex-wrap: wrap;
 }
 
 .activity-item:last-child {

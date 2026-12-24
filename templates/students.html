@@ -3,7 +3,7 @@
 {% block title %}{{ 'My Students' if current_user and current_user.role == 'Teacher' else 'Student Management' }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
         <h2 class="fw-bold">{{ 'My Assigned Students' if current_user and current_user.role == 'Teacher' else 'Student Management' }}</h2>
         <p class="text-secondary">{{ 'View and search students in your assigned classes.' if current_user and current_user.role == 'Teacher' else 'Register and manage student records.' }}</p>
@@ -21,12 +21,12 @@
 
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-6">
+        <div class="col-12 col-md-6 col-xl-7">
             <input type="search" name="search" class="form-control"
                    placeholder="Search name, roll number or class..."
                    value="{{ search }}">
         </div>
-        <div class="col-md-3">
+        <div class="col-12 col-md-3 col-xl-3">
             <select name="class_name" class="form-select">
                 <option value="">All Classes</option>
                 {% for cls in class_options %}
@@ -34,7 +34,7 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
+        <div class="col-12 col-md-3 col-xl-2 d-flex gap-2">
             <button class="btn btn-primary flex-fill">Search</button>
             <a href="{{ url_for('students.list_students') }}"
                class="btn btn-outline-secondary">Clear</a>

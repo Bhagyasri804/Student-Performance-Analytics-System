@@ -6,14 +6,14 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 {% endblock %}
 
-{% block main_class %}container-fluid dashboard-shell px-3 px-lg-4{% endblock %}
+{% block main_class %}container-fluid app-content dashboard-shell px-3 px-md-4 px-xxl-5{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-    <aside class="col-lg-3 col-xl-2">
+    <aside class="col-12 col-lg-3 col-xl-2">
         <div class="d-lg-none mb-2">
             <button class="btn btn-outline-primary btn-sm w-100" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#teacherSidebarNav">
+                    data-bs-toggle="collapse" data-bs-target="#teacherSidebarNav" aria-expanded="false" aria-controls="teacherSidebarNav">
                 Toggle Menu
             </button>
         </div>
@@ -32,7 +32,7 @@
         </nav>
     </aside>
 
-    <div class="col-lg-9 col-xl-10">
+    <div class="col-12 col-lg-9 col-xl-10 min-w-0">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
             <div>
                 <h1 class="h2 fw-bold mb-1">Teacher Dashboard</h1>
@@ -54,7 +54,7 @@
         {% endif %}
 
         {% if dashboard %}
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-4">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-6 g-3 mb-4">
             <div class="col">
                 <div class="card shadow-sm p-3 kpi-card kpi-students">
                     <div class="kpi-label">Assigned Students</div>
