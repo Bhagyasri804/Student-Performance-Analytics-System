@@ -4,7 +4,7 @@ import click
 from flask import Flask, g, jsonify, redirect, render_template
 from werkzeug.security import generate_password_hash
 
-from analytics.grading import format_percentage
+from analytics.grading import format_percentage, get_grade_legend
 from auth_utils import (
     ROLE_ADMIN, generate_csrf_token, get_dashboard_url,
     load_current_user, protect_csrf
@@ -47,6 +47,7 @@ def create_app(test_config=None):
             "csrf_token": generate_csrf_token,
             "current_user": user,
             "home_url": get_dashboard_url(user["role"]) if user else None,
+            "grade_legend": get_grade_legend(),
         }
 
     app.register_blueprint(students_bp)

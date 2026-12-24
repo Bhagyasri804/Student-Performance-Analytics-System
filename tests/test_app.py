@@ -1121,5 +1121,77 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertIn("72.00%", s_perf)
 
 
+    def test_grade_legend_boundaries_and_pages(self):
+        from analytics.grading import calculate_grade, get_grade_legend
+
+        # Exact boundary checks match existing grading thresholds
+        expected_boundaries = [
+            (100, "A+"), (90, "A+"),
+            (89.99, "A"), (80, "A"),
+            (79.99, "B+"), (70, "B+"),
+            (69.99, "B"), (60, "B"),
+            (59.99, "C"), (50, "C"),
+            (49.99, "D"), (40, "D"),
+            (39.99, "F"), (0, "F"),
+            (None, "N/A"),
+        ]
+        for score, expected in expected_boundaries:
+            self.assertEqual(calculate_grade(score), expected, f"Score {score}")
+
+        legend = get_grade_legend()
+        self.assertEqual(
+            [(item["grade"], item["range"]) for item in legend],
+            [
+                ("A+", "90% – 100%"),
+                ("A", "80% – 89.99%"),
+                ("B+", "70% – 79.99%"),
+                ("B", "60% – 69.99%"),
+                ("C", "50% – 59.99%"),
+                ("D", "40% – 49.99%"),
+                ("F", "Below 40%"),
+                ("N/A", "No marks"),
+            ],
+        )
+
+        # Verify legend renders on Admin, Teacher, and Student academic pages
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "GL-01", "name": "Legend Student",
+            "email": "gl@school.edu", "class_name": "10A",
+        })
+        self.client.post("/subjects/add", data={
+            "csrf_token": csrf, "subject_code": "GL101", "subject_name": "History",
+        })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Legend Teacher",
+            "email": "glt@school.edu", "username": "gl_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Legend Student",
+            "email": "gl.u@school.edu", "username": "gl_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        for path in ("/admin/dashboard", "/marks/", "/students/1", "/subjects/1", "/analytics/subjects"):
+            html = self.client.get(path).get_data(as_text=True)
+            self.assertIn("data-grade-legend", html, path)
+            self.assertIn("90% – 100%", html, path)
+            self.assertIn("Below 40%", html, path)
+            self.assertIn("No marks", html, path)
+        self._logout()
+
+        self._login("gl_t", "TeacherPass!2026")
+        self.assertIn("data-grade-legend", self.client.get("/teacher/dashboard").get_data(as_text=True))
+        self._logout()
+
+        self._login("gl_s", "StudentPass!2026")
+        for path in ("/student/dashboard", "/student/marks", "/student/performance"):
+            self.assertIn("data-grade-legend", self.client.get(path).get_data(as_text=True), path)
+
+
 if __name__ == "__main__":
     unittest.main()
