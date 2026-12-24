@@ -2,7 +2,7 @@ import sqlite3
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, current_app, g, abort
+    redirect, url_for, flash, current_app, g, abort, jsonify
 )
 
 from analytics.admin_analytics import get_student_detail_analytics
@@ -19,6 +19,67 @@ def get_db():
     return get_connection(current_app.config["DATABASE"])
 
 
+def _escape_like(value):
+    return (
+        value.replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
+
+
+def _query_students(
+    connection,
+    search="",
+    class_filter="",
+    allowed_classes=None,
+    include_class_search=True,
+    columns="*",
+    limit=None,
+):
+    where = []
+    params = []
+
+    if search:
+        pattern = f"%{_escape_like(search)}%"
+        if include_class_search:
+            where.append(
+                "(LOWER(name) LIKE LOWER(?) ESCAPE '\\' "
+                "OR LOWER(roll_number) LIKE LOWER(?) ESCAPE '\\' "
+                "OR LOWER(class_name) LIKE LOWER(?) ESCAPE '\\')"
+            )
+            params.extend([pattern, pattern, pattern])
+        else:
+            where.append(
+                "(LOWER(name) LIKE LOWER(?) ESCAPE '\\' "
+                "OR LOWER(roll_number) LIKE LOWER(?) ESCAPE '\\')"
+            )
+            params.extend([pattern, pattern])
+
+    if allowed_classes is not None:
+        if not allowed_classes:
+            return []
+        placeholders = ",".join("?" for _ in allowed_classes)
+        where.append(f"class_name COLLATE NOCASE IN ({placeholders})")
+        params.extend(allowed_classes)
+
+    if class_filter:
+        where.append("class_name = ? COLLATE NOCASE")
+        params.append(class_filter)
+
+    where_sql = f"WHERE {' AND '.join(where)}" if where else ""
+    limit_sql = ""
+    if limit is not None:
+        limit_sql = "LIMIT ?"
+        params.append(int(limit))
+
+    return connection.execute(f"""
+        SELECT {columns} FROM students
+        {where_sql}
+        ORDER BY name COLLATE NOCASE, roll_number COLLATE NOCASE
+        {limit_sql}
+    """, params).fetchall()
+
+
 @students_bp.route("/")
 @roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def list_students():
@@ -28,10 +89,7 @@ def list_students():
 
     connection = get_db()
     try:
-        where = ["(name LIKE ? OR roll_number LIKE ? OR class_name LIKE ?)"]
-        params = [f"%{search}%", f"%{search}%", f"%{search}%"]
-        class_options = []
-
+        allowed_classes = None
         if user["role"] == ROLE_TEACHER:
             scope = get_teacher_scope(connection, user)
             assigned_classes = scope["classes"]
@@ -46,10 +104,7 @@ def list_students():
                     class_options=[],
                     teacher_unassigned=True,
                 )
-
-            placeholders = ",".join("?" for _ in assigned_classes)
-            where.append(f"class_name COLLATE NOCASE IN ({placeholders})")
-            params.extend(assigned_classes)
+            allowed_classes = assigned_classes
         else:
             class_options = [
                 r["class_name"]
@@ -58,15 +113,13 @@ def list_students():
                 ).fetchall()
             ]
 
-        if class_filter:
-            where.append("class_name = ? COLLATE NOCASE")
-            params.append(class_filter)
-
-        students = connection.execute(f"""
-            SELECT * FROM students
-            WHERE {' AND '.join(where)}
-            ORDER BY name COLLATE NOCASE
-        """, params).fetchall()
+        students = _query_students(
+            connection,
+            search=search,
+            class_filter=class_filter,
+            allowed_classes=allowed_classes,
+            include_class_search=True,
+        )
 
     finally:
         connection.close()
@@ -79,6 +132,37 @@ def list_students():
         class_options=class_options,
         teacher_unassigned=False,
     )
+
+
+@students_bp.route("/quick-search")
+@roles_required(ROLE_ADMIN)
+def quick_search():
+    query = request.args.get("q", "").strip()[:100]
+    if not query:
+        return jsonify({"query": "", "results": []})
+
+    connection = get_db()
+    try:
+        rows = _query_students(
+            connection,
+            search=query,
+            include_class_search=False,
+            columns="id, roll_number, name",
+            limit=10,
+        )
+    finally:
+        connection.close()
+
+    results = [
+        {
+            "id": row["id"],
+            "name": row["name"],
+            "roll_number": row["roll_number"],
+            "url": url_for("students.student_detail", student_id=row["id"]),
+        }
+        for row in rows
+    ]
+    return jsonify({"query": query, "results": results})
 
 
 @students_bp.route("/<int:student_id>")

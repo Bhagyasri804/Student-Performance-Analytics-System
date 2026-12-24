@@ -628,5 +628,80 @@ class FullApplicationWorkflowTests(unittest.TestCase):
             self.assertEqual(self.client.get(forbidden).status_code, 403, forbidden)
 
 
+    def test_admin_quick_student_search_and_rbac(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        # Admin dashboard includes quick search widget & script
+        admin_html = self.client.get("/admin/dashboard").get_data(as_text=True)
+        self.assertIn("quickStudentSearch", admin_html)
+        self.assertIn("quickStudentResults", admin_html)
+        self.assertIn("quick_student_search.js", admin_html)
+
+        # Seed students & Teacher/Student accounts
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "CS-101", "name": "Aarav Sharma",
+            "email": "aarav.secret@school.edu", "class_name": "10A",
+        })
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "EC-205", "name": "Meera Nair",
+            "email": "meera.secret@school.edu", "class_name": "10B",
+        })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Search Teacher",
+            "email": "st@school.edu", "username": "search_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Aarav Sharma",
+            "email": "aarav.u@school.edu", "username": "search_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        # Empty query returns empty results cleanly
+        empty_resp = self.client.get("/students/quick-search?q=   ")
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(empty_resp.get_json(), {"query": "", "results": []})
+
+        # Full name, partial name, case-insensitive
+        for q in ("Aarav Sharma", "aarav", "SHARM"):
+            resp = self.client.get(f"/students/quick-search?q={q}")
+            self.assertEqual(resp.status_code, 200)
+            data = resp.get_json()
+            self.assertEqual(len(data["results"]), 1)
+            item = data["results"][0]
+            self.assertEqual(item["name"], "Aarav Sharma")
+            self.assertEqual(item["roll_number"], "CS-101")
+            self.assertEqual(item["url"], "/students/1")
+            # No sensitive fields exposed
+            self.assertNotIn("email", item)
+            self.assertEqual(self.client.get(item["url"]).status_code, 200)
+
+        # Full & partial roll number, case-insensitive
+        for q in ("EC-205", "ec-2", "205"):
+            data = self.client.get(f"/students/quick-search?q={q}").get_json()
+            self.assertEqual(len(data["results"]), 1)
+            self.assertEqual(data["results"][0]["name"], "Meera Nair")
+            self.assertEqual(data["results"][0]["url"], "/students/2")
+
+        # No-result state + LIKE wildcard escaped properly
+        for q in ("nonexistent-student", "%", "_"):
+            data = self.client.get(f"/students/quick-search?q={q}").get_json()
+            self.assertEqual(data["results"], [], f"Unexpected matches for {q!r}")
+
+        # Non-admin roles strictly blocked (403)
+        self._logout()
+        self.assertEqual(self.client.get("/students/quick-search?q=aarav").status_code, 302)
+
+        self._login("search_t", "TeacherPass!2026")
+        self.assertEqual(self.client.get("/students/quick-search?q=aarav").status_code, 403)
+        self._logout()
+
+        self._login("search_s", "StudentPass!2026")
+        self.assertEqual(self.client.get("/students/quick-search?q=aarav").status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()
