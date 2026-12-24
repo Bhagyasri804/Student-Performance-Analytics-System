@@ -75,6 +75,17 @@
         </div>
     </div>
 
+    <div id="copyDetailsFeedback"
+         class="alert alert-success alert-dismissible fade show py-2 px-3 small d-none mb-3"
+         role="status"
+         aria-live="polite">
+        <span class="copy-feedback-message">Student details copied!</span>
+        <button type="button"
+                class="btn-close py-2"
+                data-copy-feedback-close
+                aria-label="Dismiss copy notification"></button>
+    </div>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead class="table-light">
@@ -97,9 +108,19 @@
                     <td>{{ student.email or '-' }}</td>
                     <td>{{ student.class_name }}</td>
                     <td>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 flex-wrap">
                             <a href="{{ url_for('students.student_detail', student_id=student.id) }}"
                                class="btn btn-sm btn-outline-secondary">Details</a>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary text-nowrap"
+                                    data-copy-student
+                                    data-student-name="{{ student.name }}"
+                                    data-student-roll="{{ student.roll_number }}"
+                                    data-student-class="{{ student.class_name }}"
+                                    aria-label="Copy details for {{ student.name }} ({{ student.roll_number }})">
+                                Copy Details
+                            </button>
 
                             {% if current_user and current_user.role == 'Admin' %}
                             <a href="{{ url_for('students.edit_student', student_id=student.id) }}"
@@ -139,4 +160,8 @@
     </div>
 
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/copy_student_details.js') }}"></script>
 {% endblock %}
