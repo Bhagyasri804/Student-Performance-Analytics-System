@@ -1,10 +1,11 @@
-﻿import sqlite3
+import sqlite3
 
 from flask import (
     Blueprint, render_template, request,
     redirect, url_for, flash, current_app
 )
 
+from auth_utils import ROLE_ADMIN, ROLE_TEACHER, roles_required
 from database import get_connection
 
 students_bp = Blueprint("students", __name__, url_prefix="/students")
@@ -15,6 +16,7 @@ def get_db():
 
 
 @students_bp.route("/")
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def list_students():
     search = request.args.get("search", "").strip()
 
@@ -44,6 +46,7 @@ def list_students():
 
 
 @students_bp.route("/add", methods=["GET", "POST"])
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def add_student():
     if request.method == "POST":
         roll_number = request.form.get("roll_number", "").strip()
@@ -85,6 +88,7 @@ def add_student():
 
 
 @students_bp.route("/edit/<int:student_id>", methods=["GET", "POST"])
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def edit_student(student_id):
     connection = get_db()
 
@@ -163,6 +167,7 @@ def edit_student(student_id):
 
 
 @students_bp.route("/delete/<int:student_id>", methods=["POST"])
+@roles_required(ROLE_ADMIN)
 def delete_student(student_id):
     connection = get_db()
 

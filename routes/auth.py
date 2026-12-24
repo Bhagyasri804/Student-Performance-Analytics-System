@@ -3,10 +3,14 @@ import sqlite3
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, current_app, session
+    redirect, url_for, flash, current_app, g, session
 )
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
+from auth_utils import (
+    ROLE_ADMIN, get_dashboard_url, is_safe_redirect_url,
+    login_required, login_user, logout_user
+)
 from database import get_connection
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -36,8 +40,8 @@ def get_current_admin(connection):
     return connection.execute("""
         SELECT id, username, role
         FROM users
-        WHERE id = ? AND role = 'Admin'
-    """, (user_id,)).fetchone()
+        WHERE id = ? AND role = ?
+    """, (user_id, ROLE_ADMIN)).fetchone()
 
 
 def get_available_students(connection):
@@ -80,7 +84,7 @@ def validate_registration_form(form, is_admin):
     }
     errors = {}
 
-    if role == "Admin" and not is_admin:
+    if role == ROLE_ADMIN and not is_admin:
         errors["role"] = (
             "Only an existing authorized Admin can create Admin accounts."
         )
@@ -164,6 +168,90 @@ def validate_registration_form(form, is_admin):
         "student_id": student_id,
     }
     return cleaned_data, form_data, errors, 400 if errors else 200
+
+
+@auth_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if g.get("user") is not None:
+        return redirect(get_dashboard_url(g.user["role"]))
+
+    next_url = (
+        request.form.get("next", "").strip()
+        or request.args.get("next", "").strip()
+    )
+    if not is_safe_redirect_url(next_url):
+        next_url = ""
+
+    identifier = ""
+    errors = {}
+
+    if request.method == "POST":
+        identifier = request.form.get("identifier", "").strip()
+        password = request.form.get("password", "")
+
+        if not identifier:
+            errors["identifier"] = "Username or email address is required."
+        if not password:
+            errors["password"] = "Password is required."
+
+        if errors:
+            flash("Please enter both your username/email and password.", "error")
+            return render_template(
+                "login.html",
+                identifier=identifier,
+                errors=errors,
+                next_url=next_url
+            ), 400
+
+        connection = get_db()
+        try:
+            user = connection.execute("""
+                SELECT id, full_name, email, username,
+                       password_hash, role, student_id
+                FROM users
+                WHERE username = ? COLLATE NOCASE
+                   OR email = ? COLLATE NOCASE
+                LIMIT 1
+            """, (identifier, identifier.lower())).fetchone()
+        finally:
+            connection.close()
+
+        if user is None or not check_password_hash(
+            user["password_hash"], password
+        ):
+            flash("Invalid username/email or password.", "error")
+            return render_template(
+                "login.html",
+                identifier=identifier,
+                errors={},
+                next_url=next_url
+            ), 401
+
+        login_user(user)
+        flash(
+            f"Welcome back, {user['full_name']}!",
+            "success"
+        )
+
+        if next_url and not next_url.startswith(("/auth/login", "/auth/logout")):
+            return redirect(next_url)
+
+        return redirect(get_dashboard_url(user["role"]))
+
+    return render_template(
+        "login.html",
+        identifier=identifier,
+        errors=errors,
+        next_url=next_url
+    )
+
+
+@auth_bp.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    logout_user()
+    flash("You have been signed out successfully.", "success")
+    return redirect(url_for("auth.login"))
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
@@ -281,7 +369,9 @@ def register():
                     f"'{cleaned_data['username']}' as {cleaned_data['role']}.",
                     "success"
                 )
-                return redirect(url_for("auth.register"))
+                return redirect(
+                    url_for("auth.register" if is_admin else "auth.login")
+                )
 
             except sqlite3.IntegrityError as exc:
                 connection.rollback()

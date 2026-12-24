@@ -1,5 +1,9 @@
-from flask import Flask, jsonify
+from flask import Flask, g, jsonify, render_template
 
+from auth_utils import (
+    generate_csrf_token, get_dashboard_url,
+    load_current_user, protect_csrf
+)
 from config import Config
 from database import init_db
 from routes.students import students_bp
@@ -15,6 +19,18 @@ def create_app():
 
     init_db(app.config["DATABASE"])
 
+    app.before_request(load_current_user)
+    app.before_request(protect_csrf)
+
+    @app.context_processor
+    def inject_auth_context():
+        user = g.get("user")
+        return {
+            "csrf_token": generate_csrf_token,
+            "current_user": user,
+            "home_url": get_dashboard_url(user["role"]) if user else None,
+        }
+
     app.register_blueprint(students_bp)
     app.register_blueprint(subjects_bp)
     app.register_blueprint(marks_bp)
@@ -26,14 +42,35 @@ def create_app():
         init_db(app.config["DATABASE"])
         print("Student analytics database initialized successfully.")
 
+    @app.errorhandler(400)
+    def bad_request(error):
+        return render_template(
+            "error.html",
+            status_code=400,
+            title="Bad Request",
+            message=error.description
+            or "The request could not be processed. Please try again."
+        ), 400
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template(
+            "error.html",
+            status_code=403,
+            title="Access Denied",
+            message=error.description
+            or "You do not have permission to access this page."
+        ), 403
+
     @app.route("/")
     def home():
         return jsonify({
             "application": "Student Performance Analytics System",
             "status": "Running",
             "database": "SQLite",
-            "student_management": "/students/",
-            "registration": "/auth/register"
+            "login": "/auth/login",
+            "registration": "/auth/register",
+            "student_management": "/students/"
         })
 
     return app

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-5">
+        <div class="card shadow-sm p-4 auth-card login-card">
+            <h2 class="fw-bold mb-1">Sign In</h2>
+            <p class="auth-subtitle mb-4">
+                Sign in with your username or email address to continue.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}"
+                  id="loginForm"
+                  novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+
+                <div class="mb-3">
+                    <label for="identifier" class="form-label">Username or Email *</label>
+                    <input type="text"
+                           id="identifier"
+                           name="identifier"
+                           class="form-control {{ 'is-invalid' if errors.get('identifier') else '' }}"
+                           value="{{ identifier }}"
+                           placeholder="Enter username or email"
+                           maxlength="150"
+                           autocomplete="username"
+                           autofocus
+                           required>
+                    <div class="invalid-feedback">{{ errors.get('identifier', '') }}</div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password *</label>
+                    <div class="input-group has-validation">
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control {{ 'is-invalid' if errors.get('password') else '' }}"
+                               placeholder="Enter password"
+                               autocomplete="current-password"
+                               required>
+                        <button type="button"
+                                class="btn btn-outline-secondary toggle-password"
+                                data-target="password"
+                                aria-label="Show password">
+                            Show
+                        </button>
+                        <div class="invalid-feedback">{{ errors.get('password', '') }}</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    Sign In
+                </button>
+            </form>
+
+            <hr class="my-4">
+
+            <p class="text-center text-secondary mb-0 small">
+                Don't have an account?
+                <a href="{{ url_for('auth.register') }}" class="text-decoration-none fw-semibold">
+                    Create an account
+                </a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

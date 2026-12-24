@@ -9,6 +9,7 @@
     <h2 class="mb-4">{{ "Edit Subject" if subject else "Add Subject" }}</h2>
 
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
             <label class="form-label">Subject Code *</label>
             <input type="text" name="subject_code" class="form-control"
