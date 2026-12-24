@@ -1,10 +1,11 @@
-﻿import sqlite3
+import sqlite3
 
 from flask import (
     Blueprint, render_template, request,
     redirect, url_for, flash, current_app
 )
 
+from auth_utils import ROLE_ADMIN, ROLE_TEACHER, roles_required
 from database import get_connection
 
 marks_bp = Blueprint("marks", __name__, url_prefix="/marks")
@@ -51,6 +52,7 @@ def get_form_options(connection):
 
 
 @marks_bp.route("/")
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def list_marks():
     search = request.args.get("search", "").strip()
     connection = get_db()
@@ -80,6 +82,7 @@ def list_marks():
 
 
 @marks_bp.route("/add", methods=["GET", "POST"])
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def add_mark():
     connection = get_db()
 
@@ -129,6 +132,7 @@ def add_mark():
 
 
 @marks_bp.route("/edit/<int:mark_id>", methods=["GET", "POST"])
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def edit_mark(mark_id):
     connection = get_db()
 
@@ -193,6 +197,7 @@ def edit_mark(mark_id):
 
 
 @marks_bp.route("/delete/<int:mark_id>", methods=["POST"])
+@roles_required(ROLE_ADMIN)
 def delete_mark(mark_id):
     connection = get_db()
 

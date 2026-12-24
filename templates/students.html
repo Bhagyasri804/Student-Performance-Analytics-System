@@ -50,13 +50,16 @@
                             <a href="{{ url_for('students.edit_student', student_id=student.id) }}"
                                class="btn btn-sm btn-outline-primary">Edit</a>
 
+                            {% if current_user and current_user.role == 'Admin' %}
                             <form method="POST"
                                   action="{{ url_for('students.delete_student', student_id=student.id) }}"
                                   onsubmit="return confirm('Delete this student?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button class="btn btn-sm btn-outline-danger">
                                     Delete
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

@@ -20,7 +20,7 @@
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark px-4">
-        <a class="navbar-brand" href="{{ url_for('students.list_students') }}">
+        <a class="navbar-brand" href="{{ home_url if current_user and home_url else url_for('auth.login') }}">
             Student Performance Analytics
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
@@ -30,23 +30,48 @@
         </button>
         <div class="collapse navbar-collapse" id="mainNavbar">
             <ul class="navbar-nav ms-auto gap-lg-2 align-items-lg-center">
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('students.list_students') }}">Students</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('subjects.list_subjects') }}">Subjects</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('marks.list_marks') }}">Marks</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('analytics.subject_performance') }}">Analytics</a>
-                </li>
-                <li class="nav-item ms-lg-2">
-                    <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.register') }}">
-                        Register
-                    </a>
-                </li>
+                {% if current_user %}
+                    {% if current_user.role in ('Admin', 'Teacher') %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('students.list_students') }}">Students</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('subjects.list_subjects') }}">Subjects</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('marks.list_marks') }}">Marks</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('analytics.subject_performance') }}">Analytics</a>
+                    </li>
+                    {% if current_user.role == 'Admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.register') }}">Register User</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item ms-lg-3 text-light small d-flex align-items-center gap-2">
+                        <span>{{ current_user.full_name }}</span>
+                        <span class="badge text-bg-light">{{ current_user.role }}</span>
+                    </li>
+                    <li class="nav-item ms-lg-2">
+                        <form method="POST" action="{{ url_for('auth.logout') }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-light">
+                                Sign Out
+                            </button>
+                        </form>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">Sign In</a>
+                    </li>
+                    <li class="nav-item ms-lg-2">
+                        <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.register') }}">
+                            Register
+                        </a>
+                    </li>
+                {% endif %}
             </ul>
         </div>
     </nav>

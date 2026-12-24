@@ -47,14 +47,17 @@
                         <a href="{{ url_for('subjects.edit_subject', subject_id=subject.id) }}"
                            class="btn btn-sm btn-outline-primary">Edit</a>
 
+                        {% if current_user and current_user.role == 'Admin' %}
                         <form method="POST"
                               action="{{ url_for('subjects.delete_subject', subject_id=subject.id) }}"
                               class="d-inline"
                               onsubmit="return confirm('Delete this subject?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-outline-danger">
                                 Delete
                             </button>
                         </form>
+                        {% endif %}
                     </td>
                 </tr>
                 {% else %}

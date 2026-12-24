@@ -59,14 +59,17 @@
                         <a href="{{ url_for('marks.edit_mark', mark_id=mark.id) }}"
                            class="btn btn-sm btn-outline-primary">Edit</a>
 
+                        {% if current_user and current_user.role == 'Admin' %}
                         <form method="POST"
                               action="{{ url_for('marks.delete_mark', mark_id=mark.id) }}"
                               class="d-inline"
                               onsubmit="return confirm('Delete this marks record?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-outline-danger">
                                 Delete
                             </button>
                         </form>
+                        {% endif %}
                     </td>
                 </tr>
                 {% else %}
