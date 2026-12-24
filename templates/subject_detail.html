@@ -28,12 +28,15 @@
             <thead class="table-light"><tr><th>Roll</th><th>Student</th><th>Class</th><th>Exam</th><th>Marks</th><th>Percentage</th><th>Grade</th></tr></thead>
             <tbody>
                 {% for m in detail.marks %}
-                <tr>
+                <tr class="{{ 'highest-marks-row' if m.is_highest_marks else '' }}">
                     <td>{{ m.roll_number }}</td>
                     <td><a href="{{ url_for('students.student_detail', student_id=m.student_id) }}" class="fw-semibold text-decoration-none">{{ m.student_name }}</a></td>
                     <td>{{ m.class_name }}</td>
                     <td>{{ m.exam_name }}</td>
-                    <td>{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                    <td>
+                        {{ m.marks_obtained }} / {{ m.max_marks }}
+                        {% if m.is_highest_marks %}{% include "_highest_marks_badge.html" %}{% endif %}
+                    </td>
                     <td>{{ m.percentage|format_percentage }}</td>
                     <td><span class="badge {{ m.grade_badge }}">{{ m.grade }}</span></td>
                 </tr>

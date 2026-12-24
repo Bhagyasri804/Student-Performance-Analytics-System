@@ -32,10 +32,13 @@
             <thead class="table-light"><tr><th>Subject</th><th>Exam</th><th>Obtained</th><th>Max</th><th>Percentage</th><th>Grade</th></tr></thead>
             <tbody>
                 {% for m in detail.marks %}
-                <tr>
+                <tr class="{{ 'highest-marks-row' if m.is_highest_marks else '' }}">
                     <td class="fw-semibold">{{ m.subject_name }} ({{ m.subject_code }})</td>
                     <td>{{ m.exam_name }}</td>
-                    <td>{{ m.marks_obtained }}</td>
+                    <td>
+                        {{ m.marks_obtained }}
+                        {% if m.is_highest_marks %}{% include "_highest_marks_badge.html" %}{% endif %}
+                    </td>
                     <td>{{ m.max_marks }}</td>
                     <td>{{ m.percentage|format_percentage }}</td>
                     <td><span class="badge {{ m.grade_badge }}">{{ m.grade }}</span></td>

@@ -80,6 +80,14 @@ main {
     min-width: 0;
 }
 
+.highest-marks-row > td:first-child {
+    border-left: 3px solid #198754;
+}
+
+.highest-marks-row {
+    background-color: rgba(25, 135, 84, 0.05);
+}
+
 .app-footer {
     background: #ffffff;
     border-top: 1px solid #e2e8f0;

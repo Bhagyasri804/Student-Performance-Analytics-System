@@ -5,7 +5,10 @@ from flask import (
     redirect, url_for, flash, current_app, g, abort
 )
 
-from analytics.grading import calculate_grade, calculate_percentage, grade_badge_class
+from analytics.grading import (
+    calculate_grade, calculate_percentage, grade_badge_class,
+    mark_highest_marks,
+)
 from auth_utils import (
     ROLE_ADMIN, ROLE_TEACHER,
     can_teacher_access_mark,
@@ -215,6 +218,8 @@ def list_marks():
             item["grade"] = grade
             item["grade_badge"] = grade_badge_class(grade)
             marks.append(item)
+
+        mark_highest_marks(marks, group_key="subject_id")
     finally:
         connection.close()
 

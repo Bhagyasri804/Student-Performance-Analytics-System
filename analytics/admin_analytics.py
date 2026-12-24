@@ -4,6 +4,7 @@ from analytics.grading import (
     calculate_grade,
     calculate_percentage,
     grade_badge_class,
+    mark_highest_marks,
 )
 from analytics.subject_analysis import get_subject_analysis
 from database import get_connection
@@ -462,6 +463,8 @@ def get_student_detail_analytics(database_path, student_id, subject_ids=None):
         )
         overall_grade = calculate_grade(overall_avg)
 
+        mark_highest_marks(marks_list, group_key="subject_id")
+
         return {
             "student": dict(student),
             "marks": marks_list,
@@ -552,6 +555,8 @@ def get_subject_detail_analytics(
         )
         highest = max(valid_pcts, default=None)
         lowest = min(valid_pcts, default=None)
+
+        mark_highest_marks(marks_list, group_key="exam_name")
 
         return {
             "subject": dict(subject),

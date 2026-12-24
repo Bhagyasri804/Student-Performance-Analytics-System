@@ -2,6 +2,7 @@ from analytics.grading import (
     calculate_grade,
     calculate_percentage,
     grade_badge_class,
+    mark_highest_marks,
 )
 from database import get_connection
 
@@ -92,6 +93,9 @@ def get_student_dashboard_data(database_path, student_id):
                 "grade": grade,
                 "grade_badge": grade_badge_class(grade),
             })
+        mark_highest_marks(marks_list, group_key="subject_id")
+        mark_highest_marks(subject_summary, value_key="average_percentage")
+
         subject_summary.sort(
             key=lambda s: (
                 s["average_percentage"] is None,
