@@ -910,5 +910,68 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertIn('<option value="name_asc" selected>Name: A–Z</option>', html)
 
 
+    def test_clear_student_filters_visibility_and_reset(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        for roll, name, cls in [
+            ("F1", "Zoya Khan", "10A"),
+            ("F2", "Aarav Rao", "10A"),
+            ("F3", "Meera Nair", "10B"),
+        ]:
+            self.client.post("/students/add", data={
+                "csrf_token": csrf, "roll_number": roll, "name": name,
+                "email": f"{roll.lower()}@school.edu", "class_name": cls,
+            })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Filter Teacher",
+            "email": "ft@school.edu", "username": "filter_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A",
+        })
+
+        # Hidden when no search, class filter, or non-default sort is active
+        base_html = self.client.get("/students/").get_data(as_text=True)
+        self.assertNotIn("data-clear-student-filters", base_html)
+
+        # Hidden on invalid/ignored sort parameter
+        bad_sort_html = self.client.get("/students/?sort=invalid").get_data(as_text=True)
+        self.assertNotIn("data-clear-student-filters", bad_sort_html)
+
+        # Visible when search only, class filter only, sort only, or all combined
+        for qs in (
+            "search=Aarav",
+            "class_name=10A",
+            "sort=name_asc",
+            "sort=name_desc",
+            "search=a&class_name=10A&sort=name_desc",
+        ):
+            html = self.client.get(f"/students/?{qs}").get_data(as_text=True)
+            self.assertIn("data-clear-student-filters", html, qs)
+            self.assertIn('href="/students/"', html, qs)
+            self.assertIn(">Clear Filters</a>", html, qs)
+
+        # Following /students/ resets default order, full count, and keeps copy/profile links
+        reset_html = self.client.get("/students/").get_data(as_text=True)
+        self.assertIn('<option value="" selected>Default Order</option>', reset_html)
+        self.assertIn('Total Records: <strong class="text-dark">3</strong>', reset_html)
+        self.assertIn('Matching: <strong class="text-dark">3</strong>', reset_html)
+        self.assertIn("data-copy-student", reset_html)
+        self.assertIn("/students/1", reset_html)
+        self._logout()
+
+        # Teacher restrictions preserved after clearing filters
+        self._login("filter_t", "TeacherPass!2026")
+        t_filtered = self.client.get("/students/?search=Aarav").get_data(as_text=True)
+        self.assertIn("data-clear-student-filters", t_filtered)
+        t_reset = self.client.get("/students/").get_data(as_text=True)
+        self.assertNotIn("data-clear-student-filters", t_reset)
+        self.assertIn('Total Records: <strong class="text-dark">2</strong>', t_reset)
+        self.assertNotIn("Meera Nair", t_reset)
+
+
 if __name__ == "__main__":
     unittest.main()
