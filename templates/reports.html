@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Exports{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Reports &amp; Exports</h2>
+    <p class="text-secondary mb-0">
+        Export verified academic data to CSV or Excel (.xlsx). Exports are strictly filtered to your authorized role scope.
+    </p>
+</div>
+
+{% if current_user.role in ('Admin', 'Teacher') %}
+<div class="card shadow-sm p-4 mb-4">
+    <h3 class="h6 fw-bold mb-3">Optional Export Filters</h3>
+    <form method="GET" action="{{ url_for('reports.reports_hub') }}" class="row g-2" id="reportFilterForm">
+        <div class="col-md-5">
+            <select name="class_name" id="reportClassFilter" class="form-select">
+                <option value="">All Authorized Classes</option>
+                {% for cls in class_options %}
+                <option value="{{ cls }}" {{ 'selected' if request.args.get('class_name') == cls else '' }}>{{ cls }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5">
+            <select name="subject_id" id="reportSubjectFilter" class="form-select">
+                <option value="">All Authorized Subjects</option>
+                {% for s in subject_options %}
+                <option value="{{ s.id }}" {{ 'selected' if request.args.get('subject_id') == s.id|string else '' }}>{{ s.subject_code }} — {{ s.subject_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Apply</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+{% set cls_q = request.args.get('class_name', '') %}
+{% set sub_q = request.args.get('subject_id', '') %}
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">Student Academic Report</h3>
+            <p class="text-secondary small mb-4">Student averages, grades, exams recorded, and attendance percentages.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='students', fmt='csv', class_name=cls_q or None) }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='students', fmt='xlsx', class_name=cls_q or None) }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.role in ('Admin', 'Teacher') %}
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">Subject Performance Report</h3>
+            <p class="text-secondary small mb-4">Subject averages, highs, lows, exam counts, and grades.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='subjects', fmt='csv', class_name=cls_q or None, subject_id=sub_q or None) }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='subjects', fmt='xlsx', class_name=cls_q or None, subject_id=sub_q or None) }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">Class Performance Report</h3>
+            <p class="text-secondary small mb-4">Class-wise student counts, averages, pass rates, and grades.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='classes', fmt='csv', class_name=cls_q or None) }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='classes', fmt='xlsx', class_name=cls_q or None) }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">Attendance Report</h3>
+            <p class="text-secondary small mb-4">Detailed date-by-date Present, Absent, and Late attendance logs.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='attendance', fmt='csv', class_name=cls_q or None) }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='attendance', fmt='xlsx', class_name=cls_q or None) }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-2">Marks Report</h3>
+            <p class="text-secondary small mb-4">Complete marks entries with percentages and letter grades.</p>
+            <div class="d-flex gap-2 mt-auto">
+                <a href="{{ url_for('reports.export_report', report_type='marks', fmt='csv', class_name=cls_q or None, subject_id=sub_q or None) }}" class="btn btn-sm btn-primary">CSV</a>
+                <a href="{{ url_for('reports.export_report', report_type='marks', fmt='xlsx', class_name=cls_q or None, subject_id=sub_q or None) }}" class="btn btn-sm btn-outline-primary">Excel</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

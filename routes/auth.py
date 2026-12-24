@@ -350,7 +350,7 @@ def register():
             password_hash = generate_password_hash(cleaned_data["password"])
 
             try:
-                connection.execute("""
+                cursor = connection.execute("""
                     INSERT INTO users
                     (full_name, email, username, password_hash, role, student_id)
                     VALUES (?, ?, ?, ?, ?, ?)
@@ -362,6 +362,15 @@ def register():
                     cleaned_data["role"],
                     cleaned_data["student_id"],
                 ))
+                if cleaned_data["role"] == "Teacher":
+                    connection.execute("""
+                        INSERT INTO teachers (user_id, full_name, email)
+                        VALUES (?, ?, ?)
+                    """, (
+                        cursor.lastrowid,
+                        cleaned_data["full_name"],
+                        cleaned_data["email"],
+                    ))
                 connection.commit()
 
                 flash(

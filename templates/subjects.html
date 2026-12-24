@@ -1,17 +1,23 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Subject Management{% endblock %}
+{% block title %}{{ 'My Subjects' if current_user and current_user.role == 'Teacher' else 'Subject Management' }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2>Subject Management</h2>
-        <p class="text-muted">Add and manage academic subjects.</p>
+        <h2>{{ 'My Assigned Subjects' if current_user and current_user.role == 'Teacher' else 'Subject Management' }}</h2>
+        <p class="text-muted">{{ 'Subjects assigned to your teaching profile.' if current_user and current_user.role == 'Teacher' else 'Add and manage academic subjects.' }}</p>
     </div>
+    {% if current_user and current_user.role == 'Admin' %}
     <a href="{{ url_for('subjects.add_subject') }}" class="btn btn-primary">
         + Add Subject
     </a>
+    {% endif %}
 </div>
+
+{% if teacher_unassigned %}
+<div class="alert alert-info">No subjects are currently assigned to your teacher account. Contact an Admin to assign subjects.</div>
+{% endif %}
 
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
@@ -42,12 +48,18 @@
                 <tr>
                     <td>{{ loop.index }}</td>
                     <td>{{ subject.subject_code }}</td>
-                    <td>{{ subject.subject_name }}</td>
                     <td>
+                        <a href="{{ url_for('subjects.subject_detail', subject_id=subject.id) }}"
+                           class="fw-semibold text-decoration-none">{{ subject.subject_name }}</a>
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{{ url_for('subjects.subject_detail', subject_id=subject.id) }}"
+                           class="btn btn-sm btn-outline-secondary">Details</a>
+
+                        {% if current_user and current_user.role == 'Admin' %}
                         <a href="{{ url_for('subjects.edit_subject', subject_id=subject.id) }}"
                            class="btn btn-sm btn-outline-primary">Edit</a>
 
-                        {% if current_user and current_user.role == 'Admin' %}
                         <form method="POST"
                               action="{{ url_for('subjects.delete_subject', subject_id=subject.id) }}"
                               class="d-inline"

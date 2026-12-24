@@ -2,10 +2,18 @@ import sqlite3
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, current_app
+    redirect, url_for, flash, current_app, g, abort
 )
 
-from auth_utils import ROLE_ADMIN, ROLE_TEACHER, roles_required
+from analytics.grading import calculate_grade, calculate_percentage, grade_badge_class
+from auth_utils import (
+    ROLE_ADMIN, ROLE_TEACHER,
+    can_teacher_access_mark,
+    can_teacher_access_student,
+    can_teacher_access_subject,
+    get_teacher_scope,
+    roles_required,
+)
 from database import get_connection
 
 marks_bp = Blueprint("marks", __name__, url_prefix="/marks")
@@ -29,7 +37,9 @@ def get_form_data():
         raise ValueError("Exam name is required.")
 
     if marks_obtained < 0 or max_marks <= 0:
-        raise ValueError("Marks must be non-negative and maximum marks must be positive.")
+        raise ValueError(
+            "Marks must be non-negative and maximum marks must be positive."
+        )
 
     if marks_obtained > max_marks:
         raise ValueError("Obtained marks cannot exceed maximum marks.")
@@ -37,7 +47,36 @@ def get_form_data():
     return student_id, subject_id, exam_name, marks_obtained, max_marks
 
 
-def get_form_options(connection):
+def get_form_options(connection, user):
+    if user["role"] == ROLE_TEACHER:
+        scope = get_teacher_scope(connection, user)
+        classes = scope["classes"]
+        subject_ids = scope["subject_ids"]
+
+        if classes:
+            c_ph = ",".join("?" for _ in classes)
+            students = connection.execute(f"""
+                SELECT id, roll_number, name, class_name
+                FROM students
+                WHERE class_name COLLATE NOCASE IN ({c_ph})
+                ORDER BY name COLLATE NOCASE
+            """, classes).fetchall()
+        else:
+            students = []
+
+        if subject_ids:
+            s_ph = ",".join("?" for _ in subject_ids)
+            subjects = connection.execute(f"""
+                SELECT id, subject_code, subject_name
+                FROM subjects
+                WHERE id IN ({s_ph})
+                ORDER BY subject_name COLLATE NOCASE
+            """, subject_ids).fetchall()
+        else:
+            subjects = []
+
+        return students, subjects
+
     students = connection.execute("""
         SELECT id, roll_number, name, class_name
         FROM students ORDER BY name COLLATE NOCASE
@@ -55,35 +94,148 @@ def get_form_options(connection):
 @roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def list_marks():
     search = request.args.get("search", "").strip()
+    class_filter = request.args.get("class_name", "").strip()
+    subject_filter = request.args.get("subject_id", "").strip()
+    exam_filter = request.args.get("exam_name", "").strip()
+    user = g.user
     connection = get_db()
 
     try:
-        marks = connection.execute("""
+        where = [
+            """(students.name LIKE ?
+                OR students.roll_number LIKE ?
+                OR subjects.subject_name LIKE ?
+                OR subjects.subject_code LIKE ?
+                OR marks.exam_name LIKE ?)"""
+        ]
+        params = [f"%{search}%"] * 5
+
+        if user["role"] == ROLE_TEACHER:
+            scope = get_teacher_scope(connection, user)
+            classes = scope["classes"]
+            subject_ids = scope["subject_ids"]
+            class_options = classes
+
+            if subject_ids:
+                s_ph = ",".join("?" for _ in subject_ids)
+                subject_options = connection.execute(f"""
+                    SELECT id, subject_code, subject_name
+                    FROM subjects WHERE id IN ({s_ph})
+                    ORDER BY subject_name COLLATE NOCASE
+                """, subject_ids).fetchall()
+            else:
+                subject_options = []
+
+            if not classes or not subject_ids:
+                return render_template(
+                    "marks.html",
+                    marks=[],
+                    search=search,
+                    class_filter=class_filter,
+                    subject_filter=subject_filter,
+                    exam_filter=exam_filter,
+                    class_options=class_options,
+                    subject_options=subject_options,
+                    exam_options=[],
+                    teacher_unassigned=True,
+                )
+
+            c_ph = ",".join("?" for _ in classes)
+            s_ph = ",".join("?" for _ in subject_ids)
+            where.append(f"students.class_name COLLATE NOCASE IN ({c_ph})")
+            params.extend(classes)
+            where.append(f"marks.subject_id IN ({s_ph})")
+            params.extend(subject_ids)
+
+            exam_options = [
+                r["exam_name"]
+                for r in connection.execute(f"""
+                    SELECT DISTINCT marks.exam_name
+                    FROM marks
+                    JOIN students ON students.id = marks.student_id
+                    WHERE students.class_name COLLATE NOCASE IN ({c_ph})
+                      AND marks.subject_id IN ({s_ph})
+                    ORDER BY marks.exam_name COLLATE NOCASE
+                """, [*classes, *subject_ids]).fetchall()
+            ]
+        else:
+            class_options = [
+                r["class_name"]
+                for r in connection.execute(
+                    "SELECT DISTINCT class_name FROM students ORDER BY class_name COLLATE NOCASE"
+                ).fetchall()
+            ]
+            subject_options = connection.execute(
+                "SELECT id, subject_code, subject_name FROM subjects ORDER BY subject_name COLLATE NOCASE"
+            ).fetchall()
+            exam_options = [
+                r["exam_name"]
+                for r in connection.execute(
+                    "SELECT DISTINCT exam_name FROM marks ORDER BY exam_name COLLATE NOCASE"
+                ).fetchall()
+            ]
+
+        if class_filter:
+            where.append("students.class_name = ? COLLATE NOCASE")
+            params.append(class_filter)
+
+        if subject_filter:
+            try:
+                where.append("marks.subject_id = ?")
+                params.append(int(subject_filter))
+            except ValueError:
+                pass
+
+        if exam_filter:
+            where.append("marks.exam_name = ? COLLATE NOCASE")
+            params.append(exam_filter)
+
+        rows = connection.execute(f"""
             SELECT marks.*,
                    students.name AS student_name,
                    students.roll_number,
+                   students.class_name,
                    subjects.subject_name,
                    subjects.subject_code
             FROM marks
             JOIN students ON students.id = marks.student_id
             JOIN subjects ON subjects.id = marks.subject_id
-            WHERE students.name LIKE ?
-               OR students.roll_number LIKE ?
-               OR subjects.subject_name LIKE ?
-               OR subjects.subject_code LIKE ?
-               OR marks.exam_name LIKE ?
+            WHERE {' AND '.join(where)}
             ORDER BY students.name COLLATE NOCASE,
-                     subjects.subject_name COLLATE NOCASE
-        """, tuple([f"%{search}%"] * 5)).fetchall()
+                     subjects.subject_name COLLATE NOCASE,
+                     marks.exam_name COLLATE NOCASE
+        """, params).fetchall()
+
+        marks = []
+        for row in rows:
+            item = dict(row)
+            pct = calculate_percentage(item["marks_obtained"], item["max_marks"])
+            grade = calculate_grade(pct)
+            item["percentage"] = pct
+            item["grade"] = grade
+            item["grade_badge"] = grade_badge_class(grade)
+            marks.append(item)
     finally:
         connection.close()
 
-    return render_template("marks.html", marks=marks, search=search)
+    return render_template(
+        "marks.html",
+        marks=marks,
+        search=search,
+        class_filter=class_filter,
+        subject_filter=subject_filter,
+        exam_filter=exam_filter,
+        class_options=class_options,
+        subject_options=subject_options,
+        exam_options=exam_options,
+        teacher_unassigned=False,
+    )
 
 
 @marks_bp.route("/add", methods=["GET", "POST"])
 @roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def add_mark():
+    user = g.user
     connection = get_db()
 
     try:
@@ -100,7 +252,29 @@ def add_mark():
                 ).fetchone()
 
                 if not student_exists or not subject_exists:
-                    raise ValueError("Please select a valid student and subject.")
+                    raise ValueError(
+                        "Please select a valid student and subject."
+                    )
+
+                if user["role"] == ROLE_TEACHER:
+                    scope = get_teacher_scope(connection, user)
+                    teacher = scope["teacher"]
+                    if (
+                        teacher is None
+                        or not can_teacher_access_student(
+                            connection, teacher["id"], data[0]
+                        )
+                        or not can_teacher_access_subject(
+                            connection, teacher["id"], data[1]
+                        )
+                    ):
+                        abort(
+                            403,
+                            description=(
+                                "You are only authorized to enter marks for "
+                                "your assigned students and subjects."
+                            )
+                        )
 
                 connection.execute("""
                     INSERT INTO marks
@@ -117,9 +291,12 @@ def add_mark():
                 flash(str(error), "error")
 
             except sqlite3.IntegrityError:
-                flash("Marks already exist for this student, subject and exam.", "error")
+                flash(
+                    "Marks already exist for this student, subject and exam.",
+                    "error"
+                )
 
-        students, subjects = get_form_options(connection)
+        students, subjects = get_form_options(connection, user)
 
         return render_template(
             "mark_form.html",
@@ -134,6 +311,7 @@ def add_mark():
 @marks_bp.route("/edit/<int:mark_id>", methods=["GET", "POST"])
 @roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def edit_mark(mark_id):
+    user = g.user
     connection = get_db()
 
     try:
@@ -144,6 +322,19 @@ def edit_mark(mark_id):
         if mark is None:
             flash("Marks record not found.", "error")
             return redirect(url_for("marks.list_marks"))
+
+        if user["role"] == ROLE_TEACHER:
+            scope = get_teacher_scope(connection, user)
+            teacher = scope["teacher"]
+            if teacher is None or not can_teacher_access_mark(
+                connection, teacher["id"], mark_id
+            ):
+                abort(
+                    403,
+                    description=(
+                        "You are not authorized to edit this marks record."
+                    )
+                )
 
         if request.method == "POST":
             try:
@@ -158,7 +349,26 @@ def edit_mark(mark_id):
                 ).fetchone()
 
                 if not student_exists or not subject_exists:
-                    raise ValueError("Please select a valid student and subject.")
+                    raise ValueError(
+                        "Please select a valid student and subject."
+                    )
+
+                if user["role"] == ROLE_TEACHER:
+                    if (
+                        not can_teacher_access_student(
+                            connection, teacher["id"], data[0]
+                        )
+                        or not can_teacher_access_subject(
+                            connection, teacher["id"], data[1]
+                        )
+                    ):
+                        abort(
+                            403,
+                            description=(
+                                "You are only authorized to assign marks to "
+                                "your assigned students and subjects."
+                            )
+                        )
 
                 connection.execute("""
                     UPDATE marks
@@ -178,13 +388,16 @@ def edit_mark(mark_id):
                 flash(str(error), "error")
 
             except sqlite3.IntegrityError:
-                flash("Marks already exist for this student, subject and exam.", "error")
+                flash(
+                    "Marks already exist for this student, subject and exam.",
+                    "error"
+                )
 
         mark = connection.execute(
             "SELECT * FROM marks WHERE id = ?", (mark_id,)
         ).fetchone()
 
-        students, subjects = get_form_options(connection)
+        students, subjects = get_form_options(connection, user)
 
         return render_template(
             "mark_form.html",

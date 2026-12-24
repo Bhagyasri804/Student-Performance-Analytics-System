@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm p-4">
+            <h2 class="fw-bold mb-3">My Student Profile</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4 text-secondary">Full Name</dt>
+                <dd class="col-sm-8 fw-semibold">{{ dashboard.student.name }}</dd>
+                <dt class="col-sm-4 text-secondary">Roll Number</dt>
+                <dd class="col-sm-8">{{ dashboard.student.roll_number }}</dd>
+                <dt class="col-sm-4 text-secondary">Class</dt>
+                <dd class="col-sm-8">{{ dashboard.student.class_name }}</dd>
+                <dt class="col-sm-4 text-secondary">Student Email</dt>
+                <dd class="col-sm-8">{{ dashboard.student.email or '-' }}</dd>
+                <dt class="col-sm-4 text-secondary">Username</dt>
+                <dd class="col-sm-8">{{ current_user.username }}</dd>
+                <dt class="col-sm-4 text-secondary">Account Email</dt>
+                <dd class="col-sm-8">{{ current_user.email }}</dd>
+                <dt class="col-sm-4 text-secondary">Role</dt>
+                <dd class="col-sm-8"><span class="badge text-bg-primary">{{ current_user.role }}</span></dd>
+            </dl>
+            <div class="mt-4">
+                <a href="{{ url_for('dashboard.student_dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

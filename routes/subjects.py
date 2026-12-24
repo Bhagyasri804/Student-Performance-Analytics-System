@@ -2,10 +2,14 @@ import sqlite3
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, current_app
+    redirect, url_for, flash, current_app, g, abort
 )
 
-from auth_utils import ROLE_ADMIN, ROLE_TEACHER, roles_required
+from analytics.admin_analytics import get_subject_detail_analytics
+from auth_utils import (
+    ROLE_ADMIN, ROLE_TEACHER, can_teacher_access_subject,
+    get_teacher_scope, roles_required
+)
 from database import get_connection
 
 subjects_bp = Blueprint("subjects", __name__, url_prefix="/subjects")
@@ -19,26 +23,78 @@ def get_db():
 @roles_required(ROLE_ADMIN, ROLE_TEACHER)
 def list_subjects():
     search = request.args.get("search", "").strip()
+    user = g.user
     connection = get_db()
 
     try:
-        subjects = connection.execute("""
+        where = ["(subject_name LIKE ? OR subject_code LIKE ?)"]
+        params = [f"%{search}%", f"%{search}%"]
+
+        if user["role"] == ROLE_TEACHER:
+            scope = get_teacher_scope(connection, user)
+            subject_ids = scope["subject_ids"]
+            if not subject_ids:
+                return render_template(
+                    "subjects.html",
+                    subjects=[],
+                    search=search,
+                    teacher_unassigned=True,
+                )
+            placeholders = ",".join("?" for _ in subject_ids)
+            where.append(f"id IN ({placeholders})")
+            params.extend(subject_ids)
+
+        subjects = connection.execute(f"""
             SELECT * FROM subjects
-            WHERE subject_name LIKE ? OR subject_code LIKE ?
+            WHERE {' AND '.join(where)}
             ORDER BY subject_name COLLATE NOCASE
-        """, (f"%{search}%", f"%{search}%")).fetchall()
+        """, params).fetchall()
     finally:
         connection.close()
 
     return render_template(
         "subjects.html",
         subjects=subjects,
-        search=search
+        search=search,
+        teacher_unassigned=False,
     )
 
 
-@subjects_bp.route("/add", methods=["GET", "POST"])
+@subjects_bp.route("/<int:subject_id>")
 @roles_required(ROLE_ADMIN, ROLE_TEACHER)
+def subject_detail(subject_id):
+    user = g.user
+    classes = None
+    connection = get_db()
+    try:
+        if user["role"] == ROLE_TEACHER:
+            scope = get_teacher_scope(connection, user)
+            teacher = scope["teacher"]
+            if teacher is None or not can_teacher_access_subject(
+                connection, teacher["id"], subject_id
+            ):
+                abort(
+                    403,
+                    description="You are not assigned to this subject."
+                )
+            classes = scope["classes"]
+    finally:
+        connection.close()
+
+    detail = get_subject_detail_analytics(
+        current_app.config["DATABASE"],
+        subject_id,
+        classes=classes,
+    )
+    if detail is None:
+        flash("Subject not found.", "error")
+        return redirect(url_for("subjects.list_subjects"))
+
+    return render_template("subject_detail.html", detail=detail)
+
+
+@subjects_bp.route("/add", methods=["GET", "POST"])
+@roles_required(ROLE_ADMIN)
 def add_subject():
     if request.method == "POST":
         subject_code = request.form.get("subject_code", "").strip()
@@ -70,7 +126,7 @@ def add_subject():
 
 
 @subjects_bp.route("/edit/<int:subject_id>", methods=["GET", "POST"])
-@roles_required(ROLE_ADMIN, ROLE_TEACHER)
+@roles_required(ROLE_ADMIN)
 def edit_subject(subject_id):
     connection = get_db()
 

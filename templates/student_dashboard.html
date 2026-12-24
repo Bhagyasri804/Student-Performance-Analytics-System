@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block main_class %}container-fluid dashboard-shell px-3 px-lg-4{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <aside class="col-lg-3 col-xl-2">
+        <div class="d-lg-none mb-2">
+            <button class="btn btn-outline-primary btn-sm w-100" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#studentSidebarNav">
+                Toggle Menu
+            </button>
+        </div>
+        <nav class="dashboard-sidebar collapse d-lg-block" id="studentSidebarNav">
+            <p class="sidebar-heading">Student Portal</p>
+            <ul class="nav flex-column gap-1">
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('dashboard.student_dashboard') }}">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.student_profile') }}">My Profile</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.student_marks') }}">My Marks</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.student_attendance') }}">My Attendance</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.student_performance') }}">My Performance</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.student_reports') }}">My Reports</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <div class="col-lg-9 col-xl-10">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Welcome, {{ dashboard.student.name }}</h1>
+                <p class="text-secondary mb-0">
+                    Roll Number: <strong>{{ dashboard.student.roll_number }}</strong> · Class: <strong>{{ dashboard.student.class_name }}</strong>
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('dashboard.student_reports') }}" class="btn btn-primary btn-sm">Download Reports</a>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-4">
+            <div class="col">
+                <div class="card shadow-sm p-3 kpi-card kpi-subjects">
+                    <div class="kpi-label">Total Subjects</div>
+                    <div class="kpi-value my-1">{{ dashboard.summary.total_subjects }}</div>
+                    <div class="kpi-meta">With marks recorded</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card shadow-sm p-3 kpi-card kpi-marks">
+                    <div class="kpi-label">Total Exams</div>
+                    <div class="kpi-value my-1">{{ dashboard.summary.total_exams }}</div>
+                    <div class="kpi-meta">Recorded entries</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card shadow-sm p-3 kpi-card kpi-students">
+                    <div class="kpi-label">Average Score</div>
+                    <div class="kpi-value my-1">
+                        {{ "%.2f"|format(dashboard.summary.average_percentage) ~ '%' if dashboard.summary.average_percentage is not none else 'N/A' }}
+                    </div>
+                    <div class="kpi-meta">Overall percentage</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card shadow-sm p-3 kpi-card kpi-teachers">
+                    <div class="kpi-label">Overall Grade</div>
+                    <div class="kpi-value my-1">{{ dashboard.summary.overall_grade }}</div>
+                    <div class="kpi-meta">Calculated from average</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card shadow-sm p-3 kpi-card kpi-attendance">
+                    <div class="kpi-label">Attendance</div>
+                    <div class="kpi-value my-1">
+                        {{ "%.2f"|format(dashboard.summary.attendance_percentage) ~ '%' if dashboard.summary.attendance_percentage is not none else 'N/A' }}
+                    </div>
+                    <div class="kpi-meta">{{ dashboard.attendance_summary.present }}/{{ dashboard.attendance_summary.total }} present</div>
+                </div>
+            </div>
+        </div>
+
+        {% if dashboard.improvement %}
+        <div class="alert alert-{{ 'success' if dashboard.improvement.direction == 'up' else ('danger' if dashboard.improvement.direction == 'down' else 'secondary') }} mb-4">
+            <strong>Progress Indicator:</strong>
+            {% if dashboard.improvement.direction == 'up' %}
+                Your average improved by <strong>+{{ "%.2f"|format(dashboard.improvement.delta) }}%</strong>
+            {% elif dashboard.improvement.direction == 'down' %}
+                Your average changed by <strong>{{ "%.2f"|format(dashboard.improvement.delta) }}%</strong>
+            {% else %}
+                Your average stayed steady at <strong>{{ "%.2f"|format(dashboard.improvement.latest) }}%</strong>
+            {% endif %}
+            between {{ dashboard.improvement.previous_date }} ({{ "%.2f"|format(dashboard.improvement.previous) }}%)
+            and {{ dashboard.improvement.latest_date }} ({{ "%.2f"|format(dashboard.improvement.latest) }}%).
+        </div>
+        {% endif %}
+
+        <div class="row g-4 mb-4">
+            <div class="col-xl-6">
+                <div class="card shadow-sm p-4 h-100">
+                    <h2 class="h6 fw-bold mb-3">Subject-wise Performance</h2>
+                    {% if dashboard.chart_data.subjectPerformance.labels %}
+                    <div class="chart-container"><canvas id="studentSubjectChart"></canvas></div>
+                    {% else %}
+                    <div class="empty-state">No marks recorded yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-xl-6">
+                <div class="card shadow-sm p-4 h-100">
+                    <h2 class="h6 fw-bold mb-3">Exam-wise Performance</h2>
+                    {% if dashboard.chart_data.examPerformance.labels %}
+                    <div class="chart-container"><canvas id="studentExamChart"></canvas></div>
+                    {% else %}
+                    <div class="empty-state">No exam results recorded yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-xl-6">
+                <div class="card shadow-sm p-4 h-100">
+                    <h2 class="h6 fw-bold mb-3">Attendance Distribution</h2>
+                    {% if dashboard.attendance_summary.total > 0 %}
+                    <div class="chart-container"><canvas id="studentAttendanceChart"></canvas></div>
+                    {% else %}
+                    <div class="empty-state">No attendance records available yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-xl-6">
+                <div class="card shadow-sm p-4 h-100">
+                    <h2 class="h6 fw-bold mb-3">Academic Progress Trend</h2>
+                    {% if dashboard.chart_data.progressTrend.supported %}
+                    <div class="chart-container"><canvas id="studentProgressChart"></canvas></div>
+                    {% else %}
+                    <div class="empty-state">
+                        Progress chart appears automatically once marks are recorded across at least two dates.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card shadow-sm p-4 h-100">
+                    <h2 class="h6 fw-bold mb-2">Highest Performing Subject</h2>
+                    {% if dashboard.highest_subject %}
+                    <div class="fs-5 fw-bold text-success">{{ dashboard.highest_subject.subject_name }} ({{ dashboard.highest_subject.subject_code }})</div>
+                    <div class="text-secondary">
+                        Average: <strong>{{ "%.2f"|format(dashboard.highest_subject.average_percentage) }}%</strong>
+                        <span class="badge {{ dashboard.highest_subject.grade_badge }} ms-1">{{ dashboard.highest_subject.grade }}</span>
+                    </div>
+                    {% else %}
+                    <p class="text-secondary mb-0">N/A — no marks recorded yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm p-4 h-100">
+                    <h2 class="h6 fw-bold mb-2">Lowest Performing Subject</h2>
+                    {% if dashboard.lowest_subject %}
+                    <div class="fs-5 fw-bold text-danger">{{ dashboard.lowest_subject.subject_name }} ({{ dashboard.lowest_subject.subject_code }})</div>
+                    <div class="text-secondary">
+                        Average: <strong>{{ "%.2f"|format(dashboard.lowest_subject.average_percentage) }}%</strong>
+                        <span class="badge {{ dashboard.lowest_subject.grade_badge }} ms-1">{{ dashboard.lowest_subject.grade }}</span>
+                    </div>
+                    {% else %}
+                    <p class="text-secondary mb-0">N/A — no marks recorded yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <script type="application/json" id="studentDashboardData">{{ dashboard.chart_data | tojson }}</script>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/student_dashboard.js') }}"></script>
+{% endblock %}

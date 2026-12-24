@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Teacher Assignments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Assignments: {{ teacher.full_name }}</h2>
+        <p class="text-secondary mb-0">Assign classes and subjects this teacher is authorized to access.</p>
+    </div>
+    <a href="{{ url_for('teachers.list_teachers') }}" class="btn btn-outline-secondary btn-sm">Back to Teachers</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-3">Assigned Classes</h3>
+            {% if assigned_classes %}
+            <ul class="list-group mb-4">
+                {% for cls in assigned_classes %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">{{ cls }}</span>
+                    <form method="POST" onsubmit="return confirm('Remove class assignment?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="remove_class">
+                        <input type="hidden" name="class_name" value="{{ cls }}">
+                        <button class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-secondary mb-4">No classes assigned yet.</p>
+            {% endif %}
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="add_class">
+                {% if existing_classes %}
+                <div class="mb-3">
+                    <label class="form-label">Select Existing Class</label>
+                    <select name="existing_class" class="form-select">
+                        <option value="">Choose class...</option>
+                        {% for cls in existing_classes %}
+                        <option value="{{ cls }}">{{ cls }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label">Or Enter Class Name</label>
+                    <input type="text" name="class_name" class="form-control" placeholder="e.g. 10A" maxlength="50">
+                </div>
+                <button type="submit" class="btn btn-primary">+ Assign Class</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm p-4 h-100">
+            <h3 class="h5 fw-bold mb-3">Assigned Subjects</h3>
+            {% if all_subjects %}
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="save_subjects">
+                <div class="list-group mb-4">
+                    {% for subject in all_subjects %}
+                    <label class="list-group-item d-flex align-items-center gap-2">
+                        <input type="checkbox" class="form-check-input mt-0" name="subject_ids" value="{{ subject.id }}"
+                               {{ 'checked' if subject.id in assigned_subject_ids else '' }}>
+                        <span><strong>{{ subject.subject_code }}</strong> — {{ subject.subject_name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary">Save Subject Assignments</button>
+            </form>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                No subjects exist yet. <a href="{{ url_for('subjects.add_subject') }}" class="alert-link">Add subjects</a> first.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Attendance' if record else 'Record Attendance' }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm p-4">
+            <h2 class="fw-bold mb-1">{{ 'Edit Attendance' if record else 'Record Attendance' }}</h2>
+            <p class="text-secondary mb-4">
+                {{ record.student_name ~ ' (' ~ record.roll_number ~ ', Class ' ~ record.class_name ~ ')' if record else 'Record a single student entry or mark an entire class for a date.' }}
+            </p>
+
+            {% if teacher_unassigned %}
+            <div class="alert alert-info mb-0">No classes are assigned to you yet. Contact an Admin.</div>
+            {% elif record %}
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label">Date *</label>
+                    <input type="date" name="attendance_date" class="form-control" value="{{ record.attendance_date }}" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Status *</label>
+                    <select name="status" class="form-select" required>
+                        {% for status in ('Present', 'Absent', 'Late') %}
+                        <option value="{{ status }}" {{ 'selected' if record.status == status else '' }}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Update Attendance</button>
+                    <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+            {% else %}
+            <!-- Single Entry -->
+            <h3 class="h6 fw-bold mb-3">Single Student Entry</h3>
+            <form method="POST" class="mb-5">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mode" value="single">
+                <div class="row">
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label">Student *</label>
+                        <select name="student_id" class="form-select" required>
+                            <option value="">Select Student</option>
+                            {% for s in students %}
+                            <option value="{{ s.id }}">{{ s.roll_number }} - {{ s.name }} ({{ s.class_name }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Date *</label>
+                        <input type="date" name="attendance_date" class="form-control" value="{{ selected_date }}" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Status *</label>
+                        <select name="status" class="form-select" required>
+                            <option value="Present">Present</option>
+                            <option value="Absent">Absent</option>
+                            <option value="Late">Late</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" {% if not students %}disabled{% endif %}>Save Attendance</button>
+                    <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+
+            <!-- Bulk Class Attendance -->
+            <hr>
+            <h3 class="h6 fw-bold mb-3">Bulk Class Attendance</h3>
+            <form method="GET" class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <select name="class_name" class="form-select" required>
+                        <option value="">Select Class...</option>
+                        {% for cls in class_options %}
+                        <option value="{{ cls }}" {{ 'selected' if selected_class|lower == cls|lower else '' }}>{{ cls }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input type="date" name="attendance_date" class="form-control" value="{{ selected_date }}" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary w-100">Load Class</button>
+                </div>
+            </form>
+
+            {% if selected_class and students %}
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mode" value="bulk">
+                <input type="hidden" name="class_name" value="{{ selected_class }}">
+                <input type="hidden" name="attendance_date" value="{{ selected_date }}">
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>Roll</th><th>Student</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td>{{ s.roll_number }}</td>
+                                <td>{{ s.name }}</td>
+                                <td>
+                                    <select name="status_{{ s.id }}" class="form-select form-select-sm">
+                                        <option value="Present">Present</option>
+                                        <option value="Absent">Absent</option>
+                                        <option value="Late">Late</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit" class="btn btn-success">Save Class Attendance ({{ selected_class }})</button>
+            </form>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

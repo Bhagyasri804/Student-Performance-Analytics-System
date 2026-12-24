@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Attendance Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Attendance Management</h2>
+        <p class="text-secondary mb-0">Track, filter, and calculate student attendance percentages.</p>
+    </div>
+    <a href="{{ url_for('attendance.record_attendance') }}" class="btn btn-primary">+ Record Attendance</a>
+</div>
+
+{% if teacher_unassigned %}
+<div class="alert alert-info">No classes are currently assigned to your teacher account. Contact an Admin to configure assignments.</div>
+{% endif %}
+
+<div class="card shadow-sm p-4 mb-4">
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-md-3">
+            <input type="search" name="search" class="form-control" placeholder="Search name or roll..." value="{{ search }}">
+        </div>
+        <div class="col-md-2">
+            <select name="class_name" class="form-select">
+                <option value="">All Classes</option>
+                {% for cls in class_options %}
+                <option value="{{ cls }}" {{ 'selected' if class_filter|lower == cls|lower else '' }}>{{ cls }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="attendance_date" class="form-control" value="{{ date_filter }}">
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                <option value="Present" {{ 'selected' if status_filter == 'Present' else '' }}>Present</option>
+                <option value="Absent" {{ 'selected' if status_filter == 'Absent' else '' }}>Absent</option>
+                <option value="Late" {{ 'selected' if status_filter == 'Late' else '' }}>Late</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-primary flex-fill">Filter</button>
+            <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <h3 class="h5 fw-bold mb-3">Attendance History</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Date</th><th>Roll Number</th><th>Student</th><th>Class</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for rec in records %}
+                <tr>
+                    <td>{{ rec.attendance_date }}</td>
+                    <td>{{ rec.roll_number }}</td>
+                    <td class="fw-semibold">{{ rec.student_name }}</td>
+                    <td>{{ rec.class_name }}</td>
+                    <td>
+                        <span class="badge {% if rec.status == 'Present' %}text-bg-success{% elif rec.status == 'Absent' %}text-bg-danger{% else %}text-bg-warning text-dark{% endif %}">
+                            {{ rec.status }}
+                        </span>
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{{ url_for('attendance.edit_attendance', attendance_id=rec.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                        {% if current_user and current_user.role == 'Admin' %}
+                        <form method="POST" action="{{ url_for('attendance.delete_attendance', attendance_id=rec.id) }}"
+                              class="d-inline" onsubmit="return confirm('Delete this attendance record?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No attendance records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h3 class="h5 fw-bold mb-3">Student Attendance Percentages</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Roll</th><th>Student</th><th>Class</th><th>Days</th><th>Present</th><th>Absent</th><th>Late</th><th>Attendance %</th></tr>
+            </thead>
+            <tbody>
+                {% for s in student_summaries %}
+                <tr>
+                    <td>{{ s.roll_number }}</td>
+                    <td class="fw-semibold">{{ s.name }}</td>
+                    <td>{{ s.class_name }}</td>
+                    <td>{{ s.total_days }}</td>
+                    <td class="text-success">{{ s.present_days }}</td>
+                    <td class="text-danger">{{ s.absent_days }}</td>
+                    <td class="text-warning">{{ s.late_days }}</td>
+                    <td class="fw-semibold">{{ "%.2f"|format(s.percentage) ~ '%' if s.percentage is not none else 'N/A' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-secondary py-4">No students available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Marks Management{% endblock %}
 
@@ -13,15 +13,43 @@
     </a>
 </div>
 
+{% if teacher_unassigned %}
+<div class="alert alert-info">You need both assigned classes and assigned subjects before viewing or entering marks. Contact an Admin.</div>
+{% endif %}
+
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-9">
+        <div class="col-md-3">
             <input type="text" name="search" class="form-control"
-                   placeholder="Search student, roll number, subject or exam"
+                   placeholder="Search student, subject, exam"
                    value="{{ search }}">
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button class="btn btn-primary w-100">Search</button>
+        <div class="col-md-2">
+            <select name="class_name" class="form-select">
+                <option value="">All Classes</option>
+                {% for cls in class_options %}
+                <option value="{{ cls }}" {{ 'selected' if class_filter|lower == cls|lower else '' }}>{{ cls }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="subject_id" class="form-select">
+                <option value="">All Subjects</option>
+                {% for s in subject_options %}
+                <option value="{{ s.id }}" {{ 'selected' if subject_filter == s.id|string else '' }}>{{ s.subject_name }} ({{ s.subject_code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="exam_name" class="form-select">
+                <option value="">All Exams</option>
+                {% for ex in exam_options %}
+                <option value="{{ ex }}" {{ 'selected' if exam_filter|lower == ex|lower else '' }}>{{ ex }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-primary w-100">Filter</button>
             <a href="{{ url_for('marks.list_marks') }}"
                class="btn btn-outline-secondary">Clear</a>
         </div>
@@ -33,12 +61,12 @@
                 <tr>
                     <th>#</th>
                     <th>Student</th>
-                    <th>Roll Number</th>
+                    <th>Class</th>
                     <th>Subject</th>
                     <th>Exam</th>
-                    <th>Obtained</th>
-                    <th>Maximum</th>
+                    <th>Score</th>
                     <th>Percentage</th>
+                    <th>Grade</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -46,15 +74,16 @@
                 {% for mark in marks %}
                 <tr>
                     <td>{{ loop.index }}</td>
-                    <td>{{ mark.student_name }}</td>
-                    <td>{{ mark.roll_number }}</td>
+                    <td>
+                        <a href="{{ url_for('students.student_detail', student_id=mark.student_id) }}" class="text-decoration-none fw-semibold">{{ mark.student_name }}</a>
+                        <div class="small text-muted">{{ mark.roll_number }}</div>
+                    </td>
+                    <td>{{ mark.class_name }}</td>
                     <td>{{ mark.subject_name }} ({{ mark.subject_code }})</td>
                     <td>{{ mark.exam_name }}</td>
-                    <td>{{ mark.marks_obtained }}</td>
-                    <td>{{ mark.max_marks }}</td>
-                    <td>
-                        {{ "%.1f"|format(mark.marks_obtained / mark.max_marks * 100) }}%
-                    </td>
+                    <td>{{ mark.marks_obtained }} / {{ mark.max_marks }}</td>
+                    <td>{{ "%.1f"|format(mark.percentage) }}%</td>
+                    <td><span class="badge {{ mark.grade_badge }}">{{ mark.grade }}</span></td>
                     <td class="text-nowrap">
                         <a href="{{ url_for('marks.edit_mark', mark_id=mark.id) }}"
                            class="btn btn-sm btn-outline-primary">Edit</a>

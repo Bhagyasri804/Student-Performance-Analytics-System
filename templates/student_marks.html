@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}My Marks{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">My Marks</h2>
+        <p class="text-secondary mb-0">Subject-wise and exam-wise examination results.</p>
+    </div>
+    <a href="{{ url_for('dashboard.student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm p-4">
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-md-5">
+            <select name="subject_id" class="form-select">
+                <option value="">All Subjects</option>
+                {% for s in dashboard.subject_summary %}
+                <option value="{{ s.subject_id }}" {{ 'selected' if subject_filter == s.subject_id|string else '' }}>
+                    {{ s.subject_name }} ({{ s.subject_code }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select name="exam_name" class="form-select">
+                <option value="">All Exams</option>
+                {% for e in dashboard.exam_summary %}
+                <option value="{{ e.exam_name }}" {{ 'selected' if exam_filter|lower == e.exam_name|lower else '' }}>
+                    {{ e.exam_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary flex-fill">Filter</button>
+            <a href="{{ url_for('dashboard.student_marks') }}" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Subject</th>
+                    <th>Exam</th>
+                    <th>Obtained</th>
+                    <th>Max</th>
+                    <th>Percentage</th>
+                    <th>Grade</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in marks %}
+                <tr>
+                    <td class="fw-semibold">{{ m.subject_name }} ({{ m.subject_code }})</td>
+                    <td>{{ m.exam_name }}</td>
+                    <td>{{ m.marks_obtained }}</td>
+                    <td>{{ m.max_marks }}</td>
+                    <td>{{ "%.2f"|format(m.percentage) }}%</td>
+                    <td><span class="badge {{ m.grade_badge }}">{{ m.grade }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No marks recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">User Management</h2>
+        <p class="text-secondary mb-0">Manage registered Admin, Teacher, and Student user accounts.</p>
+    </div>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">+ Register User</a>
+</div>
+
+<div class="card shadow-sm p-4">
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-md-7">
+            <input type="search" name="search" class="form-control" placeholder="Search name, username, or email..." value="{{ search }}">
+        </div>
+        <div class="col-md-3">
+            <select name="role" class="form-select">
+                <option value="">All Roles</option>
+                {% for role in ('Admin', 'Teacher', 'Student') %}
+                <option value="{{ role }}" {{ 'selected' if role_filter == role else '' }}>{{ role }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-primary flex-fill">Filter</button>
+            <a href="{{ url_for('users.list_users') }}" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Linked Record</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td class="fw-semibold">{{ user.full_name }}</td>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>
+                        <span class="badge {% if user.role == 'Admin' %}text-bg-danger{% elif user.role == 'Teacher' %}text-bg-primary{% else %}text-bg-success{% endif %}">
+                            {{ user.role }}
+                        </span>
+                    </td>
+                    <td class="small text-secondary">
+                        {% if user.role == 'Student' and user.student_roll %}
+                            {{ user.student_roll }} — {{ user.student_name }}
+                        {% elif user.role == 'Teacher' and user.teacher_id %}
+                            <a href="{{ url_for('teachers.manage_assignments', teacher_id=user.teacher_id) }}" class="text-decoration-none">Manage Assignments</a>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if current_user.id != user.id %}
+                        <form method="POST" action="{{ url_for('users.delete_user', user_id=user.id) }}"
+                              onsubmit="return confirm('Delete this user account?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                        {% else %}
+                        <span class="small text-secondary">Active</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No users found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
