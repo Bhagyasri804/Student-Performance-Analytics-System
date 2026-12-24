@@ -86,3 +86,67 @@ def mark_highest_marks(records, group_key=None, value_key="marks_obtained"):
             and value == max_by_group[group]
         )
     return records
+
+
+GRADE_RANK = {
+    grade: idx for idx, (grade, _min_score, _label) in enumerate(GRADE_BANDS)
+}
+GRADE_RANK["N/A"] = len(GRADE_BANDS)
+
+SUBJECT_SORT_OPTIONS = (
+    ("name_asc", "Subject Name: A–Z"),
+    ("name_desc", "Subject Name: Z–A"),
+    ("avg_desc", "Average %: Highest First"),
+    ("avg_asc", "Average %: Lowest First"),
+    ("grade_desc", "Grade: Highest to Lowest"),
+)
+ALLOWED_SUBJECT_SORTS = frozenset(key for key, _label in SUBJECT_SORT_OPTIONS)
+
+
+def sort_subject_performance(subjects, sort_key=""):
+    """Return subjects sorted by an allowlisted option with stable name tie-breaking.
+
+    Invalid or empty sort keys fall back to the existing default order:
+    average percentage descending (nulls last), then subject name A-Z.
+    """
+    effective_sort = sort_key if sort_key in ALLOWED_SUBJECT_SORTS else ""
+    items = list(subjects)
+
+    # Pre-sort by subject name A-Z (case-insensitive) for stable tie-breaking.
+    items.sort(
+        key=lambda s: (
+            (s.get("subject_name") or "").lower(),
+            (s.get("subject_code") or "").lower(),
+        )
+    )
+
+    if effective_sort == "name_asc":
+        return items
+    if effective_sort == "name_desc":
+        items.sort(
+            key=lambda s: (s.get("subject_name") or "").lower(),
+            reverse=True,
+        )
+        return items
+    if effective_sort == "avg_asc":
+        items.sort(
+            key=lambda s: (
+                s.get("average_percentage") is None,
+                s.get("average_percentage") or 0,
+            )
+        )
+        return items
+    if effective_sort == "grade_desc":
+        items.sort(
+            key=lambda s: GRADE_RANK.get(s.get("grade"), len(GRADE_BANDS))
+        )
+        return items
+
+    # Default and "avg_desc": highest average first, nulls last.
+    items.sort(
+        key=lambda s: (
+            s.get("average_percentage") is None,
+            -(s.get("average_percentage") or 0),
+        )
+    )
+    return items
