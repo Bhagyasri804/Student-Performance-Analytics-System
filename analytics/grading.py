@@ -61,3 +61,28 @@ def get_grade_legend():
         "badge_class": grade_badge_class("N/A"),
     })
     return items
+
+
+def mark_highest_marks(records, group_key=None, value_key="marks_obtained"):
+    """Flag record(s) sharing the highest non-null value within each group.
+
+    Ties are all flagged. Missing (None) values are never flagged as highest.
+    """
+    max_by_group = {}
+    for record in records:
+        value = record.get(value_key)
+        if value is None:
+            continue
+        group = record.get(group_key) if group_key else "__all__"
+        if group not in max_by_group or value > max_by_group[group]:
+            max_by_group[group] = value
+
+    for record in records:
+        value = record.get(value_key)
+        group = record.get(group_key) if group_key else "__all__"
+        record["is_highest_marks"] = (
+            value is not None
+            and group in max_by_group
+            and value == max_by_group[group]
+        )
+    return records

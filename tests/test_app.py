@@ -1193,5 +1193,113 @@ class FullApplicationWorkflowTests(unittest.TestCase):
             self.assertIn("data-grade-legend", self.client.get(path).get_data(as_text=True), path)
 
 
+    def test_highest_marks_highlight_ties_empty_missing_and_scoping(self):
+        from analytics.grading import mark_highest_marks
+
+        # Empty list
+        self.assertEqual(mark_highest_marks([]), [])
+
+        # Unique highest mark
+        unique = [
+            {"subject_id": 1, "marks_obtained": 70},
+            {"subject_id": 1, "marks_obtained": 92},
+            {"subject_id": 1, "marks_obtained": 81},
+        ]
+        mark_highest_marks(unique, group_key="subject_id")
+        self.assertEqual(
+            [r["is_highest_marks"] for r in unique],
+            [False, True, False],
+        )
+
+        # Tied highest marks + separate subject group
+        tied = [
+            {"subject_id": 1, "marks_obtained": 88},
+            {"subject_id": 1, "marks_obtained": 88},
+            {"subject_id": 1, "marks_obtained": 65},
+            {"subject_id": 2, "marks_obtained": 74},
+            {"subject_id": 2, "marks_obtained": 50},
+        ]
+        mark_highest_marks(tied, group_key="subject_id")
+        self.assertEqual(
+            [r["is_highest_marks"] for r in tied],
+            [True, True, False, True, False],
+        )
+
+        # Missing marks never highlighted (even when all missing)
+        missing = [
+            {"subject_id": 1, "marks_obtained": None},
+            {"subject_id": 1, "marks_obtained": None},
+        ]
+        mark_highest_marks(missing, group_key="subject_id")
+        self.assertEqual([r["is_highest_marks"] for r in missing], [False, False])
+
+        # Mix of missing and valid zero -> valid zero highlighted as max
+        mixed = [
+            {"subject_id": 1, "marks_obtained": None},
+            {"subject_id": 1, "marks_obtained": 0},
+        ]
+        mark_highest_marks(mixed, group_key="subject_id")
+        self.assertEqual([r["is_highest_marks"] for r in mixed], [False, True])
+
+        # Integration checks across Admin, Teacher, and Student views
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        for roll, name, cls in [("H1", "Aarav", "10A"), ("H2", "Meera", "10A"), ("H3", "Kiran", "10B")]:
+            self.client.post("/students/add", data={
+                "csrf_token": csrf, "roll_number": roll, "name": name,
+                "email": f"{roll.lower()}@school.edu", "class_name": cls,
+            })
+        self.client.post("/subjects/add", data={
+            "csrf_token": csrf, "subject_code": "HM101", "subject_name": "Math",
+        })
+        # Tie between Aarav & Meera (90/100) in 10A; Kiran has 95/100 in 10B
+        for sid, score in [(1, "90"), (2, "90"), (3, "95")]:
+            self.client.post("/marks/add", data={
+                "csrf_token": csrf, "student_id": sid, "subject_id": "1",
+                "exam_name": "Midterm", "marks_obtained": score, "max_marks": "100",
+            })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "HM Teacher",
+            "email": "hmt@school.edu", "username": "hm_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "save_subjects", "subject_ids": ["1"],
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Aarav",
+            "email": "hm.s@school.edu", "username": "hm_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        # Admin sees single highest mark (Kiran 95)
+        admin_marks = self.client.get("/marks/").get_data(as_text=True)
+        self.assertEqual(admin_marks.count("data-highest-marks-badge"), 1)
+        admin_subj = self.client.get("/subjects/1").get_data(as_text=True)
+        self.assertEqual(admin_subj.count("data-highest-marks-badge"), 1)
+        self._logout()
+
+        # Teacher scoped to 10A sees tied highest marks (Aarav 90 & Meera 90)
+        self._login("hm_t", "TeacherPass!2026")
+        t_marks = self.client.get("/marks/").get_data(as_text=True)
+        self.assertEqual(t_marks.count("data-highest-marks-badge"), 2)
+        self.assertNotIn("Kiran", t_marks)
+        self._logout()
+
+        # Student sees only own marks & highlight
+        self._login("hm_s", "StudentPass!2026")
+        s_marks = self.client.get("/student/marks").get_data(as_text=True)
+        self.assertEqual(s_marks.count("data-highest-marks-badge"), 1)
+        s_perf = self.client.get("/student/performance").get_data(as_text=True)
+        self.assertEqual(s_perf.count("data-highest-marks-badge"), 1)
+        self.assertNotIn("Kiran", s_marks)
+
+
 if __name__ == "__main__":
     unittest.main()

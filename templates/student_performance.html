@@ -29,10 +29,13 @@
             </thead>
             <tbody>
                 {% for s in dashboard.subject_summary %}
-                <tr>
+                <tr class="{{ 'highest-marks-row' if s.is_highest_marks else '' }}">
                     <td class="fw-semibold">{{ s.subject_name }} ({{ s.subject_code }})</td>
                     <td>{{ s.exam_count }}</td>
-                    <td>{{ s.obtained_total }} / {{ s.max_total }}</td>
+                    <td>
+                        {{ s.obtained_total }} / {{ s.max_total }}
+                        {% if s.is_highest_marks %}{% include "_highest_marks_badge.html" %}{% endif %}
+                    </td>
                     <td>{{ s.average_percentage|format_percentage }}</td>
                     <td>{{ s.highest_percentage|format_percentage }}</td>
                     <td>{{ s.lowest_percentage|format_percentage }}</td>
