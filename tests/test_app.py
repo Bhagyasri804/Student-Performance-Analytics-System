@@ -973,5 +973,64 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertNotIn("Meera Nair", t_reset)
 
 
+    def test_student_profile_print_controls_and_rbac(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "PR-01", "name": "Print Student One",
+            "email": "p1@school.edu", "class_name": "10A",
+        })
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "PR-02", "name": "Print Student Two",
+            "email": "p2@school.edu", "class_name": "10B",
+        })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Print Teacher",
+            "email": "pt@school.edu", "username": "print_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A",
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Print Student One",
+            "email": "p1.u@school.edu", "username": "print_s1",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        # Admin sees Print Profile button and print stylesheet on /students/1
+        admin_detail = self.client.get("/students/1").get_data(as_text=True)
+        self.assertIn("student_profile_print.css", admin_detail)
+        self.assertIn("data-print-profile", admin_detail)
+        self.assertIn('onclick="window.print()"', admin_detail)
+        self.assertIn('aria-label="Print student profile"', admin_detail)
+        self.assertIn("Print Student One", admin_detail)
+        self.assertIn("PR-01", admin_detail)
+        self.assertIn("no-print", admin_detail)
+        self._logout()
+
+        # Teacher authorized for 10A sees Print button; blocked from 10B
+        self._login("print_t", "TeacherPass!2026")
+        t_detail = self.client.get("/students/1").get_data(as_text=True)
+        self.assertIn("data-print-profile", t_detail)
+        self.assertIn("student_profile_print.css", t_detail)
+        self.assertEqual(self.client.get("/students/2").status_code, 403)
+        self._logout()
+
+        # Student sees Print Profile on own /student/profile; blocked from /students/<id>
+        self._login("print_s1", "StudentPass!2026")
+        s_profile = self.client.get("/student/profile").get_data(as_text=True)
+        self.assertIn("student_profile_print.css", s_profile)
+        self.assertIn("data-print-profile", s_profile)
+        self.assertIn('onclick="window.print()"', s_profile)
+        self.assertIn("Print Student One", s_profile)
+        self.assertIn("PR-01", s_profile)
+        self.assertEqual(self.client.get("/students/1").status_code, 403)
+        self.assertEqual(self.client.get("/students/2").status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()
