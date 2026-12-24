@@ -566,5 +566,61 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertIn("1/1 present", s_refreshed)
 
 
+    def test_clickable_kpi_card_links_and_rbac(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        admin_html = self.client.get("/admin/dashboard").get_data(as_text=True)
+        for href in ("/students/", "/subjects/", "/teachers/", "/marks/", "/attendance/"):
+            self.assertIn(f'<a href="{href}"', admin_html)
+            self.assertEqual(self.client.get(href).status_code, 200, href)
+
+        # Provision Teacher & Student accounts
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "K001", "name": "KPI Student",
+            "email": "kpi@school.edu", "class_name": "10A",
+        })
+        self.client.post("/subjects/add", data={
+            "csrf_token": csrf, "subject_code": "KPI101", "subject_name": "Analytics",
+        })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "KPI Teacher",
+            "email": "kt@school.edu", "username": "kpi_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "save_subjects", "subject_ids": ["1"],
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "KPI Student",
+            "email": "kpi.u@school.edu", "username": "kpi_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+        self._logout()
+
+        # Teacher KPI links all resolve to 200; Admin-only /teachers/ remains 403
+        self._login("kpi_t", "TeacherPass!2026")
+        teacher_html = self.client.get("/teacher/dashboard").get_data(as_text=True)
+        for href in ("/students/", "/teacher/classes", "/subjects/", "/marks/", "/attendance/", "/analytics/"):
+            self.assertIn(f'<a href="{href}"', teacher_html)
+            self.assertEqual(self.client.get(href).status_code, 200, href)
+        self.assertEqual(self.client.get("/teachers/").status_code, 403)
+        self._logout()
+
+        # Student KPI links all resolve to 200; Admin/Teacher pages remain 403
+        self._login("kpi_s", "StudentPass!2026")
+        student_html = self.client.get("/student/dashboard").get_data(as_text=True)
+        for href in ("/student/performance", "/student/marks", "/student/reports", "/student/attendance"):
+            self.assertIn(f'<a href="{href}"', student_html)
+            self.assertEqual(self.client.get(href).status_code, 200, href)
+        for forbidden in ("/students/", "/teachers/", "/marks/", "/attendance/"):
+            self.assertEqual(self.client.get(forbidden).status_code, 403, forbidden)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -48,43 +48,68 @@
 
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-subjects">
-                    <div class="kpi-label">Total Subjects</div>
+                <a href="{{ url_for('dashboard.student_performance') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-subjects"
+                   aria-label="Total Subjects: {{ dashboard.summary.total_subjects }}. Open My Performance">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Total Subjects</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.total_subjects }}</div>
                     <div class="kpi-meta">With marks recorded</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-marks">
-                    <div class="kpi-label">Total Exams</div>
+                <a href="{{ url_for('dashboard.student_marks') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-marks"
+                   aria-label="Total Exams: {{ dashboard.summary.total_exams }}. Open My Marks">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Total Exams</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.total_exams }}</div>
                     <div class="kpi-meta">Recorded entries</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-students">
-                    <div class="kpi-label">Average Score</div>
+                <a href="{{ url_for('dashboard.student_performance') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-students"
+                   aria-label="Average Score. Open My Performance">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Average Score</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">
                         {{ "%.2f"|format(dashboard.summary.average_percentage) ~ '%' if dashboard.summary.average_percentage is not none else 'N/A' }}
                     </div>
                     <div class="kpi-meta">Overall percentage</div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-teachers">
-                    <div class="kpi-label">Overall Grade</div>
+                <a href="{{ url_for('dashboard.student_reports') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-teachers"
+                   aria-label="Overall Grade: {{ dashboard.summary.overall_grade }}. Open My Reports">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Overall Grade</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">{{ dashboard.summary.overall_grade }}</div>
-                    <div class="kpi-meta">Calculated from average</div>
-                </div>
+                    <div class="kpi-meta">View academic reports</div>
+                </a>
             </div>
             <div class="col">
-                <div class="card shadow-sm p-3 kpi-card kpi-attendance">
-                    <div class="kpi-label">Attendance</div>
+                <a href="{{ url_for('dashboard.student_attendance') }}"
+                   class="card shadow-sm p-3 kpi-card kpi-link kpi-attendance"
+                   aria-label="Attendance. Open My Attendance">
+                    <div class="kpi-label d-flex justify-content-between align-items-center">
+                        <span>Attendance</span>
+                        <span class="kpi-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
                     <div class="kpi-value my-1">
                         {{ "%.2f"|format(dashboard.summary.attendance_percentage) ~ '%' if dashboard.summary.attendance_percentage is not none else 'N/A' }}
                     </div>
                     <div class="kpi-meta">{{ dashboard.attendance_summary.present }}/{{ dashboard.attendance_summary.total }} present</div>
-                </div>
+                </a>
             </div>
         </div>
 

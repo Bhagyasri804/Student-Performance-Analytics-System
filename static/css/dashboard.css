@@ -206,3 +206,39 @@
 .btn-refresh .refresh-spinner {
     flex-shrink: 0;
 }
+
+a.kpi-card.kpi-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.kpi-card.kpi-link:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1.25rem rgba(23, 43, 77, 0.12) !important;
+}
+
+a.kpi-card.kpi-link:active {
+    transform: translateY(-1px);
+}
+
+a.kpi-card.kpi-link:focus-visible {
+    outline: 3px solid rgba(49, 95, 202, 0.55);
+    outline-offset: 2px;
+    transform: translateY(-2px);
+}
+
+a.kpi-card.kpi-link .kpi-arrow {
+    font-size: 0.9rem;
+    opacity: 0.4;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+a.kpi-card.kpi-link:hover .kpi-arrow,
+a.kpi-card.kpi-link:focus-visible .kpi-arrow {
+    opacity: 1;
+    transform: translateX(3px);
+}
