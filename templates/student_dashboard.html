@@ -37,6 +37,7 @@
                 <p class="text-secondary mb-0">
                     Roll Number: <strong>{{ dashboard.student.roll_number }}</strong> · Class: <strong>{{ dashboard.student.class_name }}</strong>
                 </p>
+                {% include "_dashboard_last_updated.html" %}
             </div>
             <div class="d-flex gap-2 flex-wrap align-items-center">
                 {% include "_dashboard_refresh_button.html" %}

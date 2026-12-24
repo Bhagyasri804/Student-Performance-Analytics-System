@@ -207,6 +207,15 @@
     flex-shrink: 0;
 }
 
+.dashboard-last-updated {
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.dashboard-last-updated .last-updated-icon {
+    flex-shrink: 0;
+}
+
 a.kpi-card.kpi-link {
     display: flex;
     flex-direction: column;

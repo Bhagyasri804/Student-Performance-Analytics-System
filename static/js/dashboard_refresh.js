@@ -1,4 +1,34 @@
+const formatLocalTimestamp = (date) => {
+    const months = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = months[date.getMonth()];
+    const year = date.getFullYear();
+
+    const hours24 = date.getHours();
+    const period = hours24 >= 12 ? "PM" : "AM";
+    const hours12 = String(hours24 % 12 || 12).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+
+    return `${day} ${month} ${year}, ${hours12}:${minutes} ${period}`;
+};
+
+const updateLastUpdatedTimestamp = (date = new Date()) => {
+    const timeEl = document.querySelector("[data-dashboard-last-updated]");
+    if (!timeEl) {
+        return;
+    }
+    const formatted = formatLocalTimestamp(date);
+    timeEl.textContent = formatted;
+    timeEl.setAttribute("datetime", date.toISOString());
+};
+
 document.addEventListener("DOMContentLoaded", () => {
+    // Populate local load timestamp on all dashboards immediately.
+    updateLastUpdatedTimestamp();
+
     const refreshButton = document.querySelector("[data-dashboard-refresh]");
     if (!refreshButton) {
         return;
@@ -91,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            // Reload current dashboard URL so fresh server-rendered metrics and charts load cleanly.
+            // Reload current dashboard URL so fresh metrics, charts, and timestamp load cleanly.
             window.location.reload();
         } catch (error) {
             setLoading(false);
