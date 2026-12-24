@@ -15,10 +15,10 @@
 
 <div class="card shadow-sm p-4 mb-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-3">
+        <div class="col-12 col-md-6 col-xl-3">
             <input type="search" name="search" class="form-control" placeholder="Search name or roll..." value="{{ search }}">
         </div>
-        <div class="col-md-2">
+        <div class="col-6 col-md-3 col-xl-2">
             <select name="class_name" class="form-select">
                 <option value="">All Classes</option>
                 {% for cls in class_options %}
@@ -26,10 +26,10 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3 col-xl-3">
             <input type="date" name="attendance_date" class="form-control" value="{{ date_filter }}">
         </div>
-        <div class="col-md-2">
+        <div class="col-6 col-md-6 col-xl-2">
             <select name="status" class="form-select">
                 <option value="">All Status</option>
                 <option value="Present" {{ 'selected' if status_filter == 'Present' else '' }}>Present</option>
@@ -37,7 +37,7 @@
                 <option value="Late" {{ 'selected' if status_filter == 'Late' else '' }}>Late</option>
             </select>
         </div>
-        <div class="col-md-2 d-flex gap-2">
+        <div class="col-6 col-md-6 col-xl-2 d-flex gap-2">
             <button class="btn btn-primary flex-fill">Filter</button>
             <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-secondary">Clear</a>
         </div>
