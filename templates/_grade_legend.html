@@ -1,0 +1,13 @@
+<div class="d-flex align-items-center flex-wrap gap-2 py-2 px-3 rounded-3 bg-light border small mt-3"
+     role="region"
+     aria-label="Grade legend"
+     data-grade-legend>
+    <span class="fw-semibold text-secondary me-1">Grade Legend:</span>
+    {% for item in grade_legend %}
+    <span class="d-inline-flex align-items-center gap-1 text-nowrap"
+          aria-label="Grade {{ item.grade }}: {{ item.range }}">
+        <span class="badge {{ item.badge_class }}">{{ item.grade }}</span>
+        <span class="text-secondary">{{ item.range }}</span>
+    </span>
+    {% endfor %}
+</div>
