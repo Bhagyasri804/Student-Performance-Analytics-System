@@ -33,9 +33,9 @@
                     <td class="fw-semibold">{{ s.subject_name }} ({{ s.subject_code }})</td>
                     <td>{{ s.exam_count }}</td>
                     <td>{{ s.obtained_total }} / {{ s.max_total }}</td>
-                    <td>{{ "%.2f"|format(s.average_percentage) }}%</td>
-                    <td>{{ "%.2f"|format(s.highest_percentage) }}%</td>
-                    <td>{{ "%.2f"|format(s.lowest_percentage) }}%</td>
+                    <td>{{ s.average_percentage|format_percentage }}</td>
+                    <td>{{ s.highest_percentage|format_percentage }}</td>
+                    <td>{{ s.lowest_percentage|format_percentage }}</td>
                     <td><span class="badge {{ s.grade_badge }}">{{ s.grade }}</span></td>
                 </tr>
                 {% else %}

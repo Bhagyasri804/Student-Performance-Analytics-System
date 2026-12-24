@@ -82,7 +82,7 @@
                     <td>{{ mark.subject_name }} ({{ mark.subject_code }})</td>
                     <td>{{ mark.exam_name }}</td>
                     <td>{{ mark.marks_obtained }} / {{ mark.max_marks }}</td>
-                    <td>{{ "%.1f"|format(mark.percentage) }}%</td>
+                    <td>{{ mark.percentage|format_percentage }}</td>
                     <td><span class="badge {{ mark.grade_badge }}">{{ mark.grade }}</span></td>
                     <td class="text-nowrap">
                         <a href="{{ url_for('marks.edit_mark', mark_id=mark.id) }}"
