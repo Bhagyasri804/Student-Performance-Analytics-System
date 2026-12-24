@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}User Registration{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm p-4 auth-card">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                <div>
+                    <h2 class="fw-bold mb-1">Create User Account</h2>
+                    <p class="auth-subtitle mb-0">
+                        Register a new account for the Student Performance Analytics System.
+                    </p>
+                </div>
+                {% if is_admin %}
+                <span class="badge text-bg-primary">Admin Session</span>
+                {% endif %}
+            </div>
+
+            <div class="role-note mt-3 mb-4">
+                {% if is_admin %}
+                You are signed in as an authorized Admin and may create Admin, Teacher, or Student accounts.
+                {% else %}
+                Public registration is available for <strong>Teacher</strong> and <strong>Student</strong> accounts.
+                Admin accounts can only be created by an existing authorized Admin.
+                {% endif %}
+            </div>
+
+            <form method="POST" id="registerForm" novalidate>
+                <div class="mb-3">
+                    <label for="full_name" class="form-label">Full Name *</label>
+                    <input type="text"
+                           id="full_name"
+                           name="full_name"
+                           class="form-control {{ 'is-invalid' if errors.get('full_name') else '' }}"
+                           value="{{ form_data.get('full_name', '') }}"
+                           placeholder="Enter full name"
+                           minlength="2"
+                           maxlength="100"
+                           autocomplete="name"
+                           required>
+                    <div class="invalid-feedback">{{ errors.get('full_name', '') }}</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label">Email Address *</label>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               class="form-control {{ 'is-invalid' if errors.get('email') else '' }}"
+                               value="{{ form_data.get('email', '') }}"
+                               placeholder="name@example.com"
+                               maxlength="150"
+                               autocomplete="email"
+                               required>
+                        <div class="invalid-feedback">{{ errors.get('email', '') }}</div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label for="username" class="form-label">Username *</label>
+                        <input type="text"
+                               id="username"
+                               name="username"
+                               class="form-control {{ 'is-invalid' if errors.get('username') else '' }}"
+                               value="{{ form_data.get('username', '') }}"
+                               placeholder="e.g. jane.doe"
+                               minlength="3"
+                               maxlength="50"
+                               autocomplete="username"
+                               required>
+                        <div class="invalid-feedback">{{ errors.get('username', '') }}</div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="role" class="form-label">Role *</label>
+                    <select id="role"
+                            name="role"
+                            class="form-select {{ 'is-invalid' if errors.get('role') else '' }}"
+                            required>
+                        <option value="">Select Role</option>
+                        <option value="Student"
+                            {{ 'selected' if form_data.get('role') == 'Student' else '' }}>
+                            Student
+                        </option>
+                        <option value="Teacher"
+                            {{ 'selected' if form_data.get('role') == 'Teacher' else '' }}>
+                            Teacher
+                        </option>
+                        <option value="Admin"
+                            {% if not is_admin %}disabled{% endif %}
+                            {{ 'selected' if is_admin and form_data.get('role') == 'Admin' else '' }}>
+                            {{ 'Admin' if is_admin else 'Admin (Authorized Admin Only)' }}
+                        </option>
+                    </select>
+                    <div class="invalid-feedback">{{ errors.get('role', '') }}</div>
+                </div>
+
+                <div class="mb-3 {{ '' if form_data.get('role') == 'Student' else 'd-none' }}"
+                     id="studentLinkGroup">
+                    <label for="student_id" class="form-label">Link Existing Student Record *</label>
+                    {% if students %}
+                    <select id="student_id"
+                            name="student_id"
+                            class="form-select {{ 'is-invalid' if errors.get('student_id') else '' }}"
+                            {% if form_data.get('role') != 'Student' %}disabled{% endif %}>
+                        <option value="">Select Student Record</option>
+                        {% for student in students %}
+                        <option value="{{ student.id }}"
+                            {{ 'selected' if form_data.get('student_id') == student.id|string else '' }}>
+                            {{ student.roll_number }} - {{ student.name }} ({{ student.class_name }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">
+                        Only student records not yet linked to a user account are listed.
+                    </div>
+                    <div class="invalid-feedback">{{ errors.get('student_id', '') }}</div>
+                    {% else %}
+                    <div class="alert alert-warning mb-0">
+                        No unlinked student records are currently available.
+                        Please <a href="{{ url_for('students.add_student') }}" class="alert-link">add a student record</a>
+                        before registering a Student account.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password *</label>
+                    <div class="input-group has-validation">
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control {{ 'is-invalid' if errors.get('password') else '' }}"
+                               minlength="8"
+                               maxlength="128"
+                               autocomplete="new-password"
+                               required>
+                        <button type="button"
+                                class="btn btn-outline-secondary toggle-password"
+                                data-target="password"
+                                aria-label="Show password">
+                            Show
+                        </button>
+                        <div class="invalid-feedback">{{ errors.get('password', '') }}</div>
+                    </div>
+                    <ul class="password-rules" aria-live="polite">
+                        <li id="rule-length">8–128 characters</li>
+                        <li id="rule-upper">One uppercase letter</li>
+                        <li id="rule-lower">One lowercase letter</li>
+                        <li id="rule-digit">One number</li>
+                        <li id="rule-special">One special character</li>
+                    </ul>
+                </div>
+
+                <div class="mb-4">
+                    <label for="confirm_password" class="form-label">Confirm Password *</label>
+                    <div class="input-group has-validation">
+                        <input type="password"
+                               id="confirm_password"
+                               name="confirm_password"
+                               class="form-control {{ 'is-invalid' if errors.get('confirm_password') else '' }}"
+                               minlength="8"
+                               maxlength="128"
+                               autocomplete="new-password"
+                               required>
+                        <button type="button"
+                                class="btn btn-outline-secondary toggle-password"
+                                data-target="confirm_password"
+                                aria-label="Show password">
+                            Show
+                        </button>
+                        <div class="invalid-feedback">{{ errors.get('confirm_password', '') }}</div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        Register Account
+                    </button>
+                    <a href="{{ url_for('students.list_students') }}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}
