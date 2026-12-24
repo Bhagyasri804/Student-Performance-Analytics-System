@@ -34,15 +34,11 @@ STUDENT_SORT_OPTIONS = {
 }
 
 
-def _query_students(
-    connection,
+def _build_student_where(
     search="",
     class_filter="",
     allowed_classes=None,
     include_class_search=True,
-    columns="*",
-    sort="",
-    limit=None,
 ):
     where = []
     params = []
@@ -65,7 +61,7 @@ def _query_students(
 
     if allowed_classes is not None:
         if not allowed_classes:
-            return []
+            return "", [], True
         placeholders = ",".join("?" for _ in allowed_classes)
         where.append(f"class_name COLLATE NOCASE IN ({placeholders})")
         params.extend(allowed_classes)
@@ -75,6 +71,49 @@ def _query_students(
         params.append(class_filter)
 
     where_sql = f"WHERE {' AND '.join(where)}" if where else ""
+    return where_sql, params, False
+
+
+def _count_students(
+    connection,
+    search="",
+    class_filter="",
+    allowed_classes=None,
+    include_class_search=True,
+):
+    where_sql, params, is_empty = _build_student_where(
+        search=search,
+        class_filter=class_filter,
+        allowed_classes=allowed_classes,
+        include_class_search=include_class_search,
+    )
+    if is_empty:
+        return 0
+    return connection.execute(
+        f"SELECT COUNT(*) FROM students {where_sql}",
+        params,
+    ).fetchone()[0]
+
+
+def _query_students(
+    connection,
+    search="",
+    class_filter="",
+    allowed_classes=None,
+    include_class_search=True,
+    columns="*",
+    sort="",
+    limit=None,
+):
+    where_sql, params, is_empty = _build_student_where(
+        search=search,
+        class_filter=class_filter,
+        allowed_classes=allowed_classes,
+        include_class_search=include_class_search,
+    )
+    if is_empty:
+        return []
+
     limit_sql = ""
     if limit is not None:
         limit_sql = "LIMIT ?"
@@ -115,6 +154,8 @@ def list_students():
                     class_filter=class_filter,
                     class_options=[],
                     sort=sort,
+                    total_count=0,
+                    matching_count=0,
                     teacher_unassigned=True,
                 )
             allowed_classes = assigned_classes
@@ -125,6 +166,21 @@ def list_students():
                     "SELECT DISTINCT class_name FROM students ORDER BY class_name COLLATE NOCASE"
                 ).fetchall()
             ]
+
+        total_count = _count_students(
+            connection,
+            allowed_classes=allowed_classes,
+        )
+        if search or class_filter:
+            matching_count = _count_students(
+                connection,
+                search=search,
+                class_filter=class_filter,
+                allowed_classes=allowed_classes,
+                include_class_search=True,
+            )
+        else:
+            matching_count = total_count
 
         students = _query_students(
             connection,
@@ -145,6 +201,8 @@ def list_students():
         class_filter=class_filter,
         class_options=class_options,
         sort=sort,
+        total_count=total_count,
+        matching_count=matching_count,
         teacher_unassigned=False,
     )
 

@@ -806,5 +806,72 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertIn('<option value="" selected>Default Order</option>', bad_html)
 
 
+    def test_student_record_count_and_teacher_scoping(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        # Empty DB state
+        empty_html = self.client.get("/students/").get_data(as_text=True)
+        self.assertIn("Total Records:", empty_html)
+        self.assertIn("No student records available yet.", empty_html)
+        self.assertIn('Showing <strong class="text-dark">0</strong> of', empty_html)
+
+        # Add 3 students across 2 classes + 1 Teacher assigned ONLY to 10A
+        for roll, name, cls in [
+            ("C1", "Aarav Rao", "10A"),
+            ("C2", "Kiran Das", "10A"),
+            ("C3", "Meera Nair", "10B"),
+        ]:
+            self.client.post("/students/add", data={
+                "csrf_token": csrf, "roll_number": roll, "name": name,
+                "email": f"{roll.lower()}@school.edu", "class_name": cls,
+            })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Count Teacher",
+            "email": "ct@school.edu", "username": "count_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A",
+        })
+
+        # Admin unfiltered count: 3 of 3
+        all_html = self.client.get("/students/").get_data(as_text=True)
+        self.assertIn('Showing <strong class="text-dark">3</strong> of', all_html)
+        self.assertIn('Total Records: <strong class="text-dark">3</strong>', all_html)
+        self.assertIn('Matching: <strong class="text-dark">3</strong>', all_html)
+
+        # Sorting A-Z / Z-A does not change counts
+        for s in ("name_asc", "name_desc"):
+            s_html = self.client.get(f"/students/?sort={s}").get_data(as_text=True)
+            self.assertIn('Total Records: <strong class="text-dark">3</strong>', s_html)
+            self.assertIn('Matching: <strong class="text-dark">3</strong>', s_html)
+
+        # Class filter + search + sort: 2 of 3 (both 10A students contain 'a')
+        filtered = self.client.get(
+            "/students/?search=a&class_name=10A&sort=name_desc"
+        ).get_data(as_text=True)
+        self.assertIn('Total Records: <strong class="text-dark">3</strong>', filtered)
+        self.assertIn('Matching: <strong class="text-dark">2</strong>', filtered)
+        self.assertIn("Filtered", filtered)
+
+        # Zero-result state keeps total=3, matching=0
+        zero = self.client.get("/students/?search=zzznomatch").get_data(as_text=True)
+        self.assertIn('Total Records: <strong class="text-dark">3</strong>', zero)
+        self.assertIn('Matching: <strong class="text-dark">0</strong>', zero)
+        self.assertIn("No students match your current search or filter criteria.", zero)
+        self._logout()
+
+        # Teacher only sees assigned class count (2 total, never 3!)
+        self._login("count_t", "TeacherPass!2026")
+        t_html = self.client.get("/students/").get_data(as_text=True)
+        self.assertIn('Total Records: <strong class="text-dark">2</strong>', t_html)
+        self.assertIn('Matching: <strong class="text-dark">2</strong>', t_html)
+
+        t_zero = self.client.get("/students/?class_name=10B").get_data(as_text=True)
+        self.assertIn('Total Records: <strong class="text-dark">2</strong>', t_zero)
+        self.assertIn('Matching: <strong class="text-dark">0</strong>', t_zero)
+
 if __name__ == "__main__":
     unittest.main()

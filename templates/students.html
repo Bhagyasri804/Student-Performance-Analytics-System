@@ -29,7 +29,7 @@
         </div>
         <div class="col-6 col-md-3 col-xl-3">
             <label for="studentClassFilter" class="visually-hidden">Filter by class</label>
-            <select id="studentClassFilter" name="class_name" class="form-select" aria-label="Filter by class">
+            <select id="studentClassFilter" name="class_name" class="form-select" aria-label="Filter by class" onchange="this.form.submit()">
                 <option value="">All Classes</option>
                 {% for cls in class_options %}
                 <option value="{{ cls }}" {{ 'selected' if class_filter|lower == cls|lower else '' }}>{{ cls }}</option>
@@ -52,6 +52,28 @@
                class="btn btn-outline-secondary">Clear</a>
         </div>
     </form>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 px-3 mb-3 rounded-3 bg-light border"
+         role="status"
+         aria-live="polite"
+         data-student-record-summary>
+        <div class="small text-secondary">
+            Showing <strong class="text-dark">{{ matching_count }}</strong> of
+            <strong class="text-dark">{{ total_count }}</strong>
+            {{ 'student' if total_count == 1 else 'students' }}
+            {% if search or class_filter %}
+                <span class="badge text-bg-primary ms-1">Filtered</span>
+            {% endif %}
+        </div>
+        <div class="d-flex gap-2 flex-wrap small">
+            <span class="badge text-bg-light border text-secondary">
+                Total Records: <strong class="text-dark">{{ total_count }}</strong>
+            </span>
+            <span class="badge text-bg-light border text-secondary">
+                Matching: <strong class="text-dark">{{ matching_count }}</strong>
+            </span>
+        </div>
+    </div>
 
     <div class="table-responsive">
         <table class="table table-hover align-middle">
@@ -98,7 +120,17 @@
                 {% else %}
                 <tr>
                     <td colspan="5" class="text-center text-secondary py-4">
-                        No students found.
+                        {% if total_count == 0 %}
+                            <div class="fw-semibold mb-1">No student records available yet.</div>
+                            {% if current_user and current_user.role == 'Admin' %}
+                            <div class="small">
+                                <a href="{{ url_for('students.add_student') }}" class="text-decoration-none">Add a student</a> to get started.
+                            </div>
+                            {% endif %}
+                        {% else %}
+                            <div class="fw-semibold mb-1">No students match your current search or filter criteria.</div>
+                            <a href="{{ url_for('students.list_students') }}" class="btn btn-sm btn-outline-secondary mt-2">Clear filters</a>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
@@ -106,8 +138,5 @@
         </table>
     </div>
 
-    <p class="text-secondary mb-0">
-        Total matching students: {{ students|length }}
-    </p>
 </div>
 {% endblock %}
