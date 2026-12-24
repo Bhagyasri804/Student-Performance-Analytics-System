@@ -1,8 +1,9 @@
-﻿from flask import Flask, jsonify
+from flask import Flask, jsonify
 
 from config import Config
 from database import init_db
 from routes.students import students_bp
+from routes.subjects import subjects_bp
 
 
 def create_app():
@@ -10,6 +11,7 @@ def create_app():
     app.config.from_object(Config)
 
     app.register_blueprint(students_bp)
+    app.register_blueprint(subjects_bp)
 
     @app.cli.command("init-db")
     def initialize_database():

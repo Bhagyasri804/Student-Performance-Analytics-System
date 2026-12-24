@@ -1,0 +1,35 @@
+﻿{% extends "base.html" %}
+
+{% block title %}
+{{ "Edit Subject" if subject else "Add Subject" }}
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm p-4 mx-auto" style="max-width: 650px;">
+    <h2 class="mb-4">{{ "Edit Subject" if subject else "Add Subject" }}</h2>
+
+    <form method="POST">
+        <div class="mb-3">
+            <label class="form-label">Subject Code *</label>
+            <input type="text" name="subject_code" class="form-control"
+                   value="{{ subject.subject_code if subject else '' }}"
+                   required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Subject Name *</label>
+            <input type="text" name="subject_name" class="form-control"
+                   value="{{ subject.subject_name if subject else '' }}"
+                   required>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                {{ "Update Subject" if subject else "Save Subject" }}
+            </button>
+            <a href="{{ url_for('subjects.list_subjects') }}"
+               class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
