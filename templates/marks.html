@@ -1,0 +1,85 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Marks Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Marks Management</h2>
+        <p class="text-muted">Record and manage student examination marks.</p>
+    </div>
+    <a href="{{ url_for('marks.add_mark') }}" class="btn btn-primary">
+        + Add Marks
+    </a>
+</div>
+
+<div class="card shadow-sm p-4">
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-md-9">
+            <input type="text" name="search" class="form-control"
+                   placeholder="Search student, roll number, subject or exam"
+                   value="{{ search }}">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary w-100">Search</button>
+            <a href="{{ url_for('marks.list_marks') }}"
+               class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Roll Number</th>
+                    <th>Subject</th>
+                    <th>Exam</th>
+                    <th>Obtained</th>
+                    <th>Maximum</th>
+                    <th>Percentage</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mark in marks %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ mark.student_name }}</td>
+                    <td>{{ mark.roll_number }}</td>
+                    <td>{{ mark.subject_name }} ({{ mark.subject_code }})</td>
+                    <td>{{ mark.exam_name }}</td>
+                    <td>{{ mark.marks_obtained }}</td>
+                    <td>{{ mark.max_marks }}</td>
+                    <td>
+                        {{ "%.1f"|format(mark.marks_obtained / mark.max_marks * 100) }}%
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{{ url_for('marks.edit_mark', mark_id=mark.id) }}"
+                           class="btn btn-sm btn-outline-primary">Edit</a>
+
+                        <form method="POST"
+                              action="{{ url_for('marks.delete_mark', mark_id=mark.id) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('Delete this marks record?')">
+                            <button class="btn btn-sm btn-outline-danger">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">
+                        No marks records found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted mb-0">Total records: {{ marks|length }}</p>
+</div>
+{% endblock %}
