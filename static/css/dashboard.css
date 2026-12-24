@@ -194,3 +194,15 @@
 .activity-item:first-child {
     padding-top: 0;
 }
+
+.btn-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.btn-refresh .refresh-icon,
+.btn-refresh .refresh-spinner {
+    flex-shrink: 0;
+}

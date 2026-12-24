@@ -38,10 +38,13 @@
                     Roll Number: <strong>{{ dashboard.student.roll_number }}</strong> · Class: <strong>{{ dashboard.student.class_name }}</strong>
                 </p>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+                {% include "_dashboard_refresh_button.html" %}
                 <a href="{{ url_for('dashboard.student_reports') }}" class="btn btn-primary btn-sm">Download Reports</a>
             </div>
         </div>
+
+        {% include "_dashboard_refresh_alert.html" %}
 
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
             <div class="col">
@@ -184,4 +187,5 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="{{ url_for('static', filename='js/student_dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard_refresh.js') }}"></script>
 {% endblock %}
