@@ -1,0 +1,564 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block main_class %}container-fluid dashboard-shell px-3 px-lg-4{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Sidebar Navigation -->
+    <aside class="col-lg-3 col-xl-2">
+        <div class="d-lg-none mb-2">
+            <button class="btn btn-outline-primary btn-sm w-100"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#adminSidebarNav"
+                    aria-expanded="false"
+                    aria-controls="adminSidebarNav">
+                Toggle Dashboard Menu
+            </button>
+        </div>
+
+        <nav class="dashboard-sidebar collapse d-lg-block" id="adminSidebarNav" aria-label="Admin dashboard navigation">
+            <p class="sidebar-heading">Dashboard</p>
+            <ul class="nav flex-column gap-1">
+                <li class="nav-item">
+                    <a class="nav-link active" href="#overview">Overview</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#charts">Analytics Charts</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#performance">Performance Tables</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#shortcuts">Shortcuts</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#activity">Recent Activity</a>
+                </li>
+            </ul>
+
+            <p class="sidebar-heading">Management</p>
+            <ul class="nav flex-column gap-1">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('students.list_students') }}">Students</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('subjects.list_subjects') }}">Subjects</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('marks.list_marks') }}">Marks</a>
+                </li>
+                <li class="nav-item">
+                    <span class="nav-link disabled">
+                        Attendance
+                        <span class="badge bg-secondary-subtle text-dark-emphasis small">Soon</span>
+                    </span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('analytics.subject_performance') }}">Subject Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('auth.register') }}">Register User</a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Dashboard Content -->
+    <div class="col-lg-9 col-xl-10">
+        <!-- Header -->
+        <section id="overview" class="mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <h1 class="h2 fw-bold mb-1">Admin Dashboard</h1>
+                    <p class="text-secondary mb-0">
+                        Live system metrics and academic analytics from SQLite.
+                    </p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ url_for('students.add_student') }}" class="btn btn-primary btn-sm">
+                        + Add Student
+                    </a>
+                    <a href="{{ url_for('marks.add_mark') }}" class="btn btn-outline-primary btn-sm">
+                        + Add Marks
+                    </a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-sm">
+                        + Register User
+                    </a>
+                </div>
+            </div>
+
+            <!-- Summary KPI Cards -->
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-4">
+                <div class="col">
+                    <div class="card shadow-sm p-3 kpi-card kpi-students">
+                        <div class="kpi-label">Total Students</div>
+                        <div class="kpi-value my-1">{{ dashboard.summary.total_students }}</div>
+                        <div class="kpi-meta">
+                            {{ dashboard.class_distribution|length }}
+                            {{ 'class' if dashboard.class_distribution|length == 1 else 'classes' }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card shadow-sm p-3 kpi-card kpi-subjects">
+                        <div class="kpi-label">Total Subjects</div>
+                        <div class="kpi-value my-1">{{ dashboard.summary.total_subjects }}</div>
+                        <div class="kpi-meta">Active curriculum</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card shadow-sm p-3 kpi-card kpi-teachers">
+                        <div class="kpi-label">Total Teachers</div>
+                        <div class="kpi-value my-1">{{ dashboard.summary.total_teachers }}</div>
+                        <div class="kpi-meta">Registered accounts</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card shadow-sm p-3 kpi-card kpi-marks">
+                        <div class="kpi-label">Marks Entries</div>
+                        <div class="kpi-value my-1">{{ dashboard.summary.total_marks }}</div>
+                        <div class="kpi-meta">
+                            {{ dashboard.overall_performance.graded_students }} graded
+                            {{ 'student' if dashboard.overall_performance.graded_students == 1 else 'students' }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card shadow-sm p-3 kpi-card kpi-attendance">
+                        <div class="kpi-label">Attendance Records</div>
+                        <div class="kpi-value my-1">{{ dashboard.summary.total_attendance }}</div>
+                        <div class="kpi-meta">
+                            {% if dashboard.attendance_summary.present_rate is not none %}
+                            {{ dashboard.attendance_summary.present_rate }}% present
+                            {% else %}
+                            Not recorded yet
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overall Academic Performance Summary -->
+            <div class="card shadow-sm p-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 fw-bold mb-0">Overall Academic Performance</h2>
+                        <p class="text-secondary small mb-0">
+                            Calculated across all recorded marks entries (pass threshold: {{ "%.0f"|format(dashboard.overall_performance.pass_threshold) }}%).
+                        </p>
+                    </div>
+                    <a href="{{ url_for('analytics.subject_performance') }}" class="btn btn-sm btn-outline-primary">
+                        View Subject Analysis
+                    </a>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <div class="metric-tile">
+                            <div class="metric-label">Overall Average</div>
+                            <div class="metric-value">
+                                {{ "%.2f"|format(dashboard.overall_performance.average_percentage) ~ '%' if dashboard.overall_performance.average_percentage is not none else 'N/A' }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="metric-tile">
+                            <div class="metric-label">Pass Rate</div>
+                            <div class="metric-value">
+                                {{ "%.2f"|format(dashboard.overall_performance.pass_rate) ~ '%' if dashboard.overall_performance.pass_rate is not none else 'N/A' }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="metric-tile">
+                            <div class="metric-label">Highest Score</div>
+                            <div class="metric-value">
+                                {{ "%.2f"|format(dashboard.overall_performance.highest_percentage) ~ '%' if dashboard.overall_performance.highest_percentage is not none else 'N/A' }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="metric-tile">
+                            <div class="metric-label">Lowest Score</div>
+                            <div class="metric-value">
+                                {{ "%.2f"|format(dashboard.overall_performance.lowest_percentage) ~ '%' if dashboard.overall_performance.lowest_percentage is not none else 'N/A' }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section id="charts" class="mb-4">
+            <h2 class="h4 fw-bold mb-3">Analytics Charts</h2>
+            <div class="row g-4">
+                <!-- Class-wise Student Distribution -->
+                <div class="col-xl-6">
+                    <div class="card shadow-sm p-4 h-100">
+                        <h3 class="h6 fw-bold mb-1">Class-wise Student Distribution</h3>
+                        <p class="text-secondary small mb-3">Number of registered students per class.</p>
+                        {% if dashboard.class_distribution %}
+                        <div class="chart-container">
+                            <canvas id="classDistributionChart" aria-label="Class-wise student distribution chart"></canvas>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <p class="fw-semibold mb-1">No student records yet</p>
+                            <p class="small mb-2">Add students to visualize class-wise distribution.</p>
+                            <a href="{{ url_for('students.add_student') }}" class="btn btn-sm btn-outline-primary">Add Student</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Subject-wise Average Performance -->
+                <div class="col-xl-6">
+                    <div class="card shadow-sm p-4 h-100">
+                        <h3 class="h6 fw-bold mb-1">Subject-wise Average Marks</h3>
+                        <p class="text-secondary small mb-3">Average percentage score for subjects with recorded marks.</p>
+                        {% if dashboard.chart_data.subjectPerformance.labels %}
+                        <div class="chart-container">
+                            <canvas id="subjectPerformanceChart" aria-label="Subject-wise average performance chart"></canvas>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <p class="fw-semibold mb-1">No graded subjects yet</p>
+                            <p class="small mb-2">Record exam marks to compare subject-wise averages.</p>
+                            <a href="{{ url_for('marks.add_mark') }}" class="btn btn-sm btn-outline-primary">Add Marks</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Attendance Distribution -->
+                <div class="col-xl-6">
+                    <div class="card shadow-sm p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <h3 class="h6 fw-bold mb-1">Attendance Distribution</h3>
+                                <p class="text-secondary small mb-0">Breakdown of Present, Absent, and Late records.</p>
+                            </div>
+                            {% if dashboard.attendance_summary.total > 0 %}
+                            <span class="badge text-bg-light">
+                                {{ dashboard.attendance_summary.total }} total
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% if dashboard.attendance_summary.total > 0 %}
+                        <div class="chart-container">
+                            <canvas id="attendanceDistributionChart" aria-label="Attendance distribution chart"></canvas>
+                        </div>
+                        <div class="row text-center mt-3 g-2 small">
+                            <div class="col-4">
+                                <span class="badge text-bg-success w-100 py-2">
+                                    Present: {{ dashboard.attendance_summary.present }}
+                                </span>
+                            </div>
+                            <div class="col-4">
+                                <span class="badge text-bg-danger w-100 py-2">
+                                    Absent: {{ dashboard.attendance_summary.absent }}
+                                </span>
+                            </div>
+                            <div class="col-4">
+                                <span class="badge text-bg-warning text-dark w-100 py-2">
+                                    Late: {{ dashboard.attendance_summary.late }}
+                                </span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <p class="fw-semibold mb-1">No attendance records available</p>
+                            <p class="small mb-0">
+                                Attendance management has not been implemented yet. Real attendance distribution will appear here once records exist.
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Overall Performance Trend -->
+                <div class="col-xl-6">
+                    <div class="card shadow-sm p-4 h-100">
+                        <h3 class="h6 fw-bold mb-1">Overall Academic Performance Trend</h3>
+                        <p class="text-secondary small mb-3">Average marks percentage grouped by recording date.</p>
+                        {% if dashboard.chart_data.performanceTrend.supported %}
+                        <div class="chart-container">
+                            <canvas id="performanceTrendChart" aria-label="Overall academic performance trend chart"></canvas>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <p class="fw-semibold mb-1">Insufficient historical data</p>
+                            <p class="small mb-0">
+                                {% if dashboard.performance_trend|length == 1 %}
+                                Marks are currently recorded on a single date ({{ dashboard.performance_trend[0].recorded_date }}).
+                                A trend line chart will appear once entries span at least two dates.
+                                {% else %}
+                                Record marks across multiple dates to display a genuine performance trend.
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance Tables -->
+        <section id="performance" class="mb-4">
+            <h2 class="h4 fw-bold mb-3">Student &amp; Subject Performance</h2>
+            <div class="row g-4 mb-4">
+                <!-- Top 5 Performing Students -->
+                <div class="col-xl-6">
+                    <div class="card shadow-sm p-4 h-100">
+                        <h3 class="h6 fw-bold mb-1">Top 5 Performing Students</h3>
+                        <p class="text-secondary small mb-3">Ranked by average percentage across recorded exams.</p>
+                        {% if dashboard.top_students %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Student</th>
+                                        <th>Class</th>
+                                        <th>Entries</th>
+                                        <th class="text-end">Average</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in dashboard.top_students %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge text-bg-primary">{{ loop.index }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">{{ student.name }}</div>
+                                            <div class="text-secondary small">{{ student.roll_number }}</div>
+                                        </td>
+                                        <td>{{ student.class_name }}</td>
+                                        <td>{{ student.marks_count }}</td>
+                                        <td class="text-end fw-semibold text-success">
+                                            {{ "%.2f"|format(student.average_percentage) }}%
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <p class="fw-semibold mb-1">No marks recorded yet</p>
+                            <p class="small mb-0">Top performing students will appear once marks are entered.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Students Requiring Academic Attention -->
+                <div class="col-xl-6">
+                    <div class="card shadow-sm p-4 h-100">
+                        <h3 class="h6 fw-bold mb-1">Students Requiring Academic Attention</h3>
+                        <p class="text-secondary small mb-3">
+                            Students with an average score below {{ "%.0f"|format(dashboard.attention_threshold) }}%.
+                        </p>
+                        {% if dashboard.attention_students %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Class</th>
+                                        <th>Entries</th>
+                                        <th class="text-end">Average</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in dashboard.attention_students %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ student.name }}</div>
+                                            <div class="text-secondary small">{{ student.roll_number }}</div>
+                                        </td>
+                                        <td>{{ student.class_name }}</td>
+                                        <td>{{ student.marks_count }}</td>
+                                        <td class="text-end">
+                                            <span class="badge text-bg-danger">
+                                                {{ "%.2f"|format(student.average_percentage) }}%
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% elif dashboard.summary.total_marks > 0 %}
+                        <div class="empty-state">
+                            <p class="fw-semibold text-success mb-1">All graded students are on track</p>
+                            <p class="small mb-0">
+                                No students currently average below {{ "%.0f"|format(dashboard.attention_threshold) }}%.
+                            </p>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <p class="fw-semibold mb-1">No marks recorded yet</p>
+                            <p class="small mb-0">Students averaging below {{ "%.0f"|format(dashboard.attention_threshold) }}% will be flagged here.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject-wise Average Performance Table -->
+            <div class="card shadow-sm p-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="h6 fw-bold mb-0">Subject-wise Average Performance</h3>
+                        <p class="text-secondary small mb-0">Summary across all registered subjects.</p>
+                    </div>
+                    <a href="{{ url_for('analytics.subject_performance') }}" class="btn btn-sm btn-outline-primary">
+                        Open Full Report
+                    </a>
+                </div>
+                {% if dashboard.subject_performance %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Subject Code</th>
+                                <th>Subject</th>
+                                <th>Students</th>
+                                <th>Exam Entries</th>
+                                <th>Average (%)</th>
+                                <th>Highest (%)</th>
+                                <th>Lowest (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for subject in dashboard.subject_performance %}
+                            <tr>
+                                <td>{{ subject.subject_code }}</td>
+                                <td class="fw-semibold">{{ subject.subject_name }}</td>
+                                <td>{{ subject.student_count }}</td>
+                                <td>{{ subject.exam_count }}</td>
+                                <td>{{ "%.2f"|format(subject.average_percentage) ~ '%' if subject.average_percentage is not none else 'N/A' }}</td>
+                                <td>{{ "%.2f"|format(subject.highest_percentage) ~ '%' if subject.highest_percentage is not none else 'N/A' }}</td>
+                                <td>{{ "%.2f"|format(subject.lowest_percentage) ~ '%' if subject.lowest_percentage is not none else 'N/A' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p class="fw-semibold mb-1">No subjects added yet</p>
+                    <p class="small mb-2">Add subjects to view performance summaries.</p>
+                    <a href="{{ url_for('subjects.add_subject') }}" class="btn btn-sm btn-outline-primary">Add Subject</a>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Management Shortcuts -->
+        <section id="shortcuts" class="mb-4">
+            <h2 class="h4 fw-bold mb-3">Management Shortcuts</h2>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                <div class="col">
+                    <a href="{{ url_for('students.list_students') }}" class="shortcut-card">
+                        <div class="fw-bold mb-1">Student Management</div>
+                        <div class="text-secondary small">Add, edit, search, or remove student records.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ url_for('subjects.list_subjects') }}" class="shortcut-card">
+                        <div class="fw-bold mb-1">Subject Management</div>
+                        <div class="text-secondary small">Manage academic subjects and subject codes.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ url_for('marks.list_marks') }}" class="shortcut-card">
+                        <div class="fw-bold mb-1">Marks Management</div>
+                        <div class="text-secondary small">Record, update, and review student examination marks.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <div class="shortcut-card shortcut-disabled" aria-disabled="true">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold">Attendance Management</span>
+                            <span class="badge text-bg-secondary">Coming Soon</span>
+                        </div>
+                        <div class="small">Attendance routes are not yet implemented. Database table is ready.</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <a href="{{ url_for('analytics.subject_performance') }}" class="shortcut-card">
+                        <div class="fw-bold mb-1">Subject-wise Analytics</div>
+                        <div class="text-secondary small">Compare averages, highs, and lows across subjects.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ url_for('auth.register') }}" class="shortcut-card">
+                        <div class="fw-bold mb-1">User Registration</div>
+                        <div class="text-secondary small">Create Admin, Teacher, or Student accounts.</div>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section id="activity">
+            <div class="card shadow-sm p-4">
+                <h2 class="h5 fw-bold mb-1">Recent Activity</h2>
+                <p class="text-secondary small mb-3">Latest recorded changes from existing database timestamps.</p>
+                {% if dashboard.recent_activity %}
+                <ul class="activity-list">
+                    {% for item in dashboard.recent_activity %}
+                    <li class="activity-item">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <span class="badge
+                                    {% if item.category == 'Student' %}text-bg-primary
+                                    {% elif item.category == 'Subject' %}text-bg-info
+                                    {% elif item.category == 'Marks' %}text-bg-success
+                                    {% elif item.category == 'Attendance' %}text-bg-warning text-dark
+                                    {% else %}text-bg-secondary
+                                    {% endif %}">
+                                    {{ item.category }}
+                                </span>
+                                <span class="fw-semibold">{{ item.title }}</span>
+                            </div>
+                            <div class="text-secondary small">{{ item.detail }}</div>
+                        </div>
+                        <div class="text-secondary small text-nowrap">
+                            {{ item.recorded_at }}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="empty-state">
+                    <p class="fw-semibold mb-1">No recent activity yet</p>
+                    <p class="small mb-0">
+                        New students, subjects, marks, attendance, and user registrations will appear here automatically.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<script type="application/json" id="adminDashboardData">
+{{ dashboard.chart_data | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+{% endblock %}

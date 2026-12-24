@@ -1,0 +1,182 @@
+.dashboard-shell {
+    max-width: 1400px;
+    margin: 28px auto 48px;
+}
+
+.dashboard-sidebar {
+    background: #172b4d;
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 1.25rem;
+}
+
+@media (min-width: 992px) {
+    .dashboard-sidebar {
+        position: sticky;
+        top: 24px;
+    }
+}
+
+.sidebar-heading {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(226, 232, 240, 0.6);
+    margin: 1rem 0 0.5rem;
+    font-weight: 700;
+}
+
+.sidebar-heading:first-child {
+    margin-top: 0;
+}
+
+.dashboard-sidebar .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.92rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dashboard-sidebar .nav-link:hover,
+.dashboard-sidebar .nav-link.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.dashboard-sidebar .nav-link.disabled {
+    color: rgba(226, 232, 240, 0.45);
+    pointer-events: none;
+}
+
+.kpi-card {
+    border-radius: 12px;
+    border-top: 4px solid #315fca;
+    height: 100%;
+}
+
+.kpi-card.kpi-students { border-top-color: #315fca; }
+.kpi-card.kpi-subjects { border-top-color: #0ea5e9; }
+.kpi-card.kpi-teachers { border-top-color: #6366f1; }
+.kpi-card.kpi-marks { border-top-color: #10b981; }
+.kpi-card.kpi-attendance { border-top-color: #f59e0b; }
+
+.kpi-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #172b4d;
+    line-height: 1.15;
+}
+
+.kpi-meta {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.chart-container {
+    position: relative;
+    height: 270px;
+    width: 100%;
+}
+
+.empty-state {
+    min-height: 210px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 1.5rem;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    color: #64748b;
+}
+
+.metric-tile {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    height: 100%;
+}
+
+.metric-tile .metric-label {
+    font-size: 0.78rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+}
+
+.metric-tile .metric-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #172b4d;
+}
+
+.shortcut-card {
+    display: block;
+    text-decoration: none;
+    color: #263449;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.1rem;
+    background: #ffffff;
+    height: 100%;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.shortcut-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(23, 43, 77, 0.08);
+    border-color: #315fca;
+    color: #172b4d;
+}
+
+.shortcut-card.shortcut-disabled {
+    background: #f8fafc;
+    color: #64748b;
+    cursor: default;
+}
+
+.shortcut-card.shortcut-disabled:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: #e2e8f0;
+    color: #64748b;
+}
+
+.activity-list {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+}
+
+.activity-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.activity-item:first-child {
+    padding-top: 0;
+}
