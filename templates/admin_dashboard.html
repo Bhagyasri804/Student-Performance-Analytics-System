@@ -84,7 +84,8 @@
                         Live system metrics and academic analytics from SQLite.
                     </p>
                 </div>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    {% include "_dashboard_refresh_button.html" %}
                     <a href="{{ url_for('students.add_student') }}" class="btn btn-primary btn-sm">
                         + Add Student
                     </a>
@@ -96,6 +97,8 @@
                     </a>
                 </div>
             </div>
+
+            {% include "_dashboard_refresh_alert.html" %}
 
             <!-- Summary KPI Cards -->
             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
@@ -619,4 +622,5 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard_refresh.js') }}"></script>
 {% endblock %}

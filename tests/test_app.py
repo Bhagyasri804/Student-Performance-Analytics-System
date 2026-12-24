@@ -478,5 +478,93 @@ class FullApplicationWorkflowTests(unittest.TestCase):
             check.close()
 
 
+    def test_dashboard_refresh_button_and_live_updates(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+
+        admin_html = self.client.get("/admin/dashboard").get_data(as_text=True)
+        self.assertIn("data-dashboard-refresh", admin_html)
+        self.assertIn('id="dashboardRefreshError"', admin_html)
+        self.assertIn("dashboard_refresh.js", admin_html)
+
+        conn = get_connection(self.db_path)
+        conn.execute(
+            "INSERT INTO students (roll_number, name, email, class_name) "
+            "VALUES ('R100', 'Live Student', 'live@school.edu', '10A')"
+        )
+        conn.execute(
+            "INSERT INTO subjects (subject_code, subject_name) "
+            "VALUES ('PHY101', 'Physics')"
+        )
+        conn.commit()
+        conn.close()
+
+        refreshed_admin = self.client.get(
+            "/admin/dashboard",
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        self.assertEqual(refreshed_admin.status_code, 200)
+        refreshed_html = refreshed_admin.get_data(as_text=True)
+        self.assertIn("Live Student", refreshed_html)
+        self.assertIn("Physics", refreshed_html)
+
+        csrf = self._session_csrf()
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Refresh Teacher",
+            "email": "rt@school.edu", "username": "refresh_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A"
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "save_subjects", "subject_ids": ["1"]
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Live Student",
+            "email": "live.user@school.edu", "username": "live_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+        self._logout()
+
+        self._login("refresh_t", "TeacherPass!2026")
+        t_html = self.client.get("/teacher/dashboard").get_data(as_text=True)
+        self.assertIn("data-dashboard-refresh", t_html)
+        self.assertIn('id="dashboardRefreshError"', t_html)
+        self.assertIn("dashboard_refresh.js", t_html)
+
+        conn = get_connection(self.db_path)
+        conn.execute(
+            "INSERT INTO marks (student_id, subject_id, exam_name, marks_obtained, max_marks) "
+            "VALUES (1, 1, 'Unit Test', 88, 100)"
+        )
+        conn.commit()
+        conn.close()
+
+        t_refreshed = self.client.get("/teacher/dashboard").get_data(as_text=True)
+        self.assertIn("88.00%", t_refreshed)
+        self._logout()
+
+        self._login("live_s", "StudentPass!2026")
+        s_html = self.client.get("/student/dashboard").get_data(as_text=True)
+        self.assertIn("data-dashboard-refresh", s_html)
+        self.assertIn('id="dashboardRefreshError"', s_html)
+        self.assertIn("dashboard_refresh.js", s_html)
+        self.assertIn("88.00%", s_html)
+
+        conn = get_connection(self.db_path)
+        conn.execute(
+            "INSERT INTO attendance (student_id, attendance_date, status) "
+            "VALUES (1, '2026-12-24', 'Present')"
+        )
+        conn.commit()
+        conn.close()
+
+        s_refreshed = self.client.get("/student/dashboard").get_data(as_text=True)
+        self.assertIn("100.00%", s_refreshed)
+        self.assertIn("1/1 present", s_refreshed)
+
+
 if __name__ == "__main__":
     unittest.main()
