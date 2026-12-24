@@ -21,20 +21,32 @@
 
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-12 col-md-6 col-xl-7">
-            <input type="search" name="search" class="form-control"
+        <div class="col-12 col-md-6 col-xl-5">
+            <label for="studentSearch" class="visually-hidden">Search students</label>
+            <input type="search" id="studentSearch" name="search" class="form-control"
                    placeholder="Search name, roll number or class..."
                    value="{{ search }}">
         </div>
-        <div class="col-12 col-md-3 col-xl-3">
-            <select name="class_name" class="form-select">
+        <div class="col-6 col-md-3 col-xl-3">
+            <label for="studentClassFilter" class="visually-hidden">Filter by class</label>
+            <select id="studentClassFilter" name="class_name" class="form-select" aria-label="Filter by class">
                 <option value="">All Classes</option>
                 {% for cls in class_options %}
                 <option value="{{ cls }}" {{ 'selected' if class_filter|lower == cls|lower else '' }}>{{ cls }}</option>
                 {% endfor %}
             </select>
         </div>
-        <div class="col-12 col-md-3 col-xl-2 d-flex gap-2">
+        <div class="col-6 col-md-3 col-xl-2">
+            <label for="studentSort" class="visually-hidden">Sort students by name</label>
+            <select id="studentSort" name="sort" class="form-select"
+                    aria-label="Sort students by name"
+                    onchange="this.form.submit()">
+                <option value="" {{ 'selected' if not sort else '' }}>Default Order</option>
+                <option value="name_asc" {{ 'selected' if sort == 'name_asc' else '' }}>Name: A–Z</option>
+                <option value="name_desc" {{ 'selected' if sort == 'name_desc' else '' }}>Name: Z–A</option>
+            </select>
+        </div>
+        <div class="col-12 col-xl-2 d-flex gap-2">
             <button class="btn btn-primary flex-fill">Search</button>
             <a href="{{ url_for('students.list_students') }}"
                class="btn btn-outline-secondary">Clear</a>

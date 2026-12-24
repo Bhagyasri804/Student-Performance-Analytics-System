@@ -27,6 +27,13 @@ def _escape_like(value):
     )
 
 
+DEFAULT_STUDENT_ORDER = "name COLLATE NOCASE ASC, roll_number COLLATE NOCASE ASC"
+STUDENT_SORT_OPTIONS = {
+    "name_asc": "name COLLATE NOCASE ASC, roll_number COLLATE NOCASE ASC",
+    "name_desc": "name COLLATE NOCASE DESC, roll_number COLLATE NOCASE ASC",
+}
+
+
 def _query_students(
     connection,
     search="",
@@ -34,6 +41,7 @@ def _query_students(
     allowed_classes=None,
     include_class_search=True,
     columns="*",
+    sort="",
     limit=None,
 ):
     where = []
@@ -72,10 +80,12 @@ def _query_students(
         limit_sql = "LIMIT ?"
         params.append(int(limit))
 
+    order_by_sql = STUDENT_SORT_OPTIONS.get(sort, DEFAULT_STUDENT_ORDER)
+
     return connection.execute(f"""
         SELECT {columns} FROM students
         {where_sql}
-        ORDER BY name COLLATE NOCASE, roll_number COLLATE NOCASE
+        ORDER BY {order_by_sql}
         {limit_sql}
     """, params).fetchall()
 
@@ -85,6 +95,8 @@ def _query_students(
 def list_students():
     search = request.args.get("search", "").strip()
     class_filter = request.args.get("class_name", "").strip()
+    raw_sort = request.args.get("sort", "").strip()
+    sort = raw_sort if raw_sort in STUDENT_SORT_OPTIONS else ""
     user = g.user
 
     connection = get_db()
@@ -102,6 +114,7 @@ def list_students():
                     search=search,
                     class_filter=class_filter,
                     class_options=[],
+                    sort=sort,
                     teacher_unassigned=True,
                 )
             allowed_classes = assigned_classes
@@ -119,6 +132,7 @@ def list_students():
             class_filter=class_filter,
             allowed_classes=allowed_classes,
             include_class_search=True,
+            sort=sort,
         )
 
     finally:
@@ -130,6 +144,7 @@ def list_students():
         search=search,
         class_filter=class_filter,
         class_options=class_options,
+        sort=sort,
         teacher_unassigned=False,
     )
 

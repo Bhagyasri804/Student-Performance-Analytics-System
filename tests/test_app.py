@@ -748,5 +748,63 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertEqual(s_html.count('id="backToTopBtn"'), 1)
 
 
+    def test_student_name_sorting_and_filters(self):
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        # Mixed capitalization to verify case-insensitive sorting
+        for roll, name, cls in [
+            ("S1", "zoya Khan", "10A"),
+            ("S2", "Aarav Rao", "10A"),
+            ("S3", "meera Nair", "10B"),
+            ("S4", "Kiran Das", "10A"),
+        ]:
+            self.client.post("/students/add", data={
+                "csrf_token": csrf, "roll_number": roll, "name": name,
+                "email": f"{roll.lower()}@school.edu", "class_name": cls,
+            })
+
+        def order_positions(html, names):
+            return [html.index(n) for n in names]
+
+        # Default order unchanged (case-insensitive ascending)
+        default_html = self.client.get("/students/").get_data(as_text=True)
+        pos = order_positions(default_html, ["Aarav Rao", "Kiran Das", "meera Nair", "zoya Khan"])
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn('<option value="" selected>Default Order</option>', default_html)
+
+        # Name A-Z
+        asc_html = self.client.get("/students/?sort=name_asc").get_data(as_text=True)
+        pos = order_positions(asc_html, ["Aarav Rao", "Kiran Das", "meera Nair", "zoya Khan"])
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn('<option value="name_asc" selected>Name: A–Z</option>', asc_html)
+
+        # Name Z-A (case-insensitive)
+        desc_html = self.client.get("/students/?sort=name_desc").get_data(as_text=True)
+        pos = order_positions(desc_html, ["zoya Khan", "meera Nair", "Kiran Das", "Aarav Rao"])
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn('<option value="name_desc" selected>Name: Z–A</option>', desc_html)
+
+        # Preserves search & class filter with Z-A sorting
+        filtered_html = self.client.get(
+            "/students/?search=a&class_name=10A&sort=name_desc"
+        ).get_data(as_text=True)
+        self.assertNotIn("meera Nair", filtered_html)
+        pos = order_positions(filtered_html, ["zoya Khan", "Kiran Das", "Aarav Rao"])
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn('value="a"', filtered_html)
+        self.assertIn('value="10A" selected', filtered_html)
+        self.assertIn('<option value="name_desc" selected>', filtered_html)
+
+        # Invalid/SQLi sort parameter safely ignored (falls back to default order)
+        bad_html = self.client.get(
+            "/students/?sort=name;DROP%20TABLE%20students"
+        ).get_data(as_text=True)
+        pos = order_positions(bad_html, ["Aarav Rao", "Kiran Das", "meera Nair", "zoya Khan"])
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn('<option value="" selected>Default Order</option>', bad_html)
+
+
 if __name__ == "__main__":
     unittest.main()
