@@ -21,13 +21,13 @@
 
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-12 col-md-6 col-xl-5">
+        <div class="col-12 col-md-6 col-xl">
             <label for="studentSearch" class="visually-hidden">Search students</label>
             <input type="search" id="studentSearch" name="search" class="form-control"
                    placeholder="Search name, roll number or class..."
                    value="{{ search }}">
         </div>
-        <div class="col-6 col-md-3 col-xl-3">
+        <div class="col-6 col-md-3 col-xl-2">
             <label for="studentClassFilter" class="visually-hidden">Filter by class</label>
             <select id="studentClassFilter" name="class_name" class="form-select" aria-label="Filter by class" onchange="this.form.submit()">
                 <option value="">All Classes</option>
@@ -46,10 +46,14 @@
                 <option value="name_desc" {{ 'selected' if sort == 'name_desc' else '' }}>Name: Z–A</option>
             </select>
         </div>
-        <div class="col-12 col-xl-2 d-flex gap-2">
-            <button class="btn btn-primary flex-fill">Search</button>
+        <div class="col-12 col-xl-auto d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill flex-xl-grow-0 text-nowrap">Search</button>
+            {% if search or class_filter or sort %}
             <a href="{{ url_for('students.list_students') }}"
-               class="btn btn-outline-secondary">Clear</a>
+               class="btn btn-outline-secondary flex-fill flex-xl-grow-0 text-nowrap"
+               data-clear-student-filters
+               aria-label="Clear all student search, class filter, and sort selections">Clear Filters</a>
+            {% endif %}
         </div>
     </form>
 
