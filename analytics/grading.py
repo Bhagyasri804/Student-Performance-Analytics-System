@@ -8,6 +8,12 @@ def calculate_percentage(marks_obtained, max_marks):
     return round(marks_obtained * 100.0 / max_marks, 2)
 
 
+def format_percentage(percentage):
+    if percentage is None:
+        return "—"
+    return f"{percentage:.2f}%"
+
+
 def calculate_grade(percentage):
     if percentage is None:
         return "N/A"

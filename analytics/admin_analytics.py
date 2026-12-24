@@ -454,9 +454,10 @@ def get_student_detail_analytics(database_path, student_id, subject_ids=None):
             else None
         )
 
+        valid_pcts = [m["percentage"] for m in marks_list if m["percentage"] is not None]
         overall_avg = (
-            round(sum(m["percentage"] for m in marks_list) / len(marks_list), 2)
-            if marks_list
+            round(sum(valid_pcts) / len(valid_pcts), 2)
+            if valid_pcts
             else None
         )
         overall_grade = calculate_grade(overall_avg)
@@ -543,13 +544,14 @@ def get_subject_detail_analytics(
                 "created_at": row["created_at"],
             })
 
+        valid_pcts = [m["percentage"] for m in marks_list if m["percentage"] is not None]
         avg_pct = (
-            round(sum(m["percentage"] for m in marks_list) / len(marks_list), 2)
-            if marks_list
+            round(sum(valid_pcts) / len(valid_pcts), 2)
+            if valid_pcts
             else None
         )
-        highest = max((m["percentage"] for m in marks_list), default=None)
-        lowest = min((m["percentage"] for m in marks_list), default=None)
+        highest = max(valid_pcts, default=None)
+        lowest = min(valid_pcts, default=None)
 
         return {
             "subject": dict(subject),

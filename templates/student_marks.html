@@ -56,7 +56,7 @@
                     <td>{{ m.exam_name }}</td>
                     <td>{{ m.marks_obtained }}</td>
                     <td>{{ m.max_marks }}</td>
-                    <td>{{ "%.2f"|format(m.percentage) }}%</td>
+                    <td>{{ m.percentage|format_percentage }}</td>
                     <td><span class="badge {{ m.grade_badge }}">{{ m.grade }}</span></td>
                 </tr>
                 {% else %}

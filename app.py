@@ -4,6 +4,7 @@ import click
 from flask import Flask, g, jsonify, redirect, render_template
 from werkzeug.security import generate_password_hash
 
+from analytics.grading import format_percentage
 from auth_utils import (
     ROLE_ADMIN, generate_csrf_token, get_dashboard_url,
     load_current_user, protect_csrf
@@ -34,6 +35,7 @@ def create_app(test_config=None):
         app.config.update(test_config)
 
     init_db(app.config["DATABASE"])
+    app.jinja_env.filters["format_percentage"] = format_percentage
 
     app.before_request(load_current_user)
     app.before_request(protect_csrf)

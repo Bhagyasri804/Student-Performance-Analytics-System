@@ -66,16 +66,18 @@ def get_student_dashboard_data(database_path, student_id):
                     "percentages": [],
                     "exam_count": 0,
                 }
-            subj_map[key]["obtained_total"] += m["marks_obtained"]
-            subj_map[key]["max_total"] += m["max_marks"]
-            subj_map[key]["percentages"].append(m["percentage"])
+            if m["marks_obtained"] is not None:
+                subj_map[key]["obtained_total"] += m["marks_obtained"]
+            if m["max_marks"] is not None:
+                subj_map[key]["max_total"] += m["max_marks"]
+            if m["percentage"] is not None:
+                subj_map[key]["percentages"].append(m["percentage"])
             subj_map[key]["exam_count"] += 1
 
         subject_summary = []
         for item in subj_map.values():
-            avg_pct = round(
-                sum(item["percentages"]) / len(item["percentages"]), 2
-            )
+            pcts = item["percentages"]
+            avg_pct = round(sum(pcts) / len(pcts), 2) if pcts else None
             grade = calculate_grade(avg_pct)
             subject_summary.append({
                 "subject_id": item["subject_id"],
@@ -85,23 +87,30 @@ def get_student_dashboard_data(database_path, student_id):
                 "max_total": round(item["max_total"], 2),
                 "exam_count": item["exam_count"],
                 "average_percentage": avg_pct,
-                "highest_percentage": max(item["percentages"]),
-                "lowest_percentage": min(item["percentages"]),
+                "highest_percentage": max(pcts) if pcts else None,
+                "lowest_percentage": min(pcts) if pcts else None,
                 "grade": grade,
                 "grade_badge": grade_badge_class(grade),
             })
         subject_summary.sort(
-            key=lambda s: (-s["average_percentage"], s["subject_name"].lower())
+            key=lambda s: (
+                s["average_percentage"] is None,
+                -(s["average_percentage"] or 0),
+                s["subject_name"].lower(),
+            )
         )
 
         # Exam-wise aggregation
         exam_map = {}
         for m in marks_list:
             key = m["exam_name"]
-            exam_map.setdefault(key, []).append(m["percentage"])
+            if m["percentage"] is not None:
+                exam_map.setdefault(key, []).append(m["percentage"])
+            else:
+                exam_map.setdefault(key, [])
         exam_summary = []
         for exam_name, pcts in exam_map.items():
-            avg_pct = round(sum(pcts) / len(pcts), 2)
+            avg_pct = round(sum(pcts) / len(pcts), 2) if pcts else None
             grade = calculate_grade(avg_pct)
             exam_summary.append({
                 "exam_name": exam_name,
@@ -145,9 +154,10 @@ def get_student_dashboard_data(database_path, student_id):
         highest_subject = subject_summary[0] if subject_summary else None
         lowest_subject = subject_summary[-1] if subject_summary else None
 
+        valid_pcts = [m["percentage"] for m in marks_list if m["percentage"] is not None]
         overall_avg = (
-            round(sum(m["percentage"] for m in marks_list) / len(marks_list), 2)
-            if marks_list
+            round(sum(valid_pcts) / len(valid_pcts), 2)
+            if valid_pcts
             else None
         )
         overall_grade = calculate_grade(overall_avg)

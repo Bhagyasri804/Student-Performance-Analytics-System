@@ -1032,5 +1032,94 @@ class FullApplicationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.get("/students/2").status_code, 403)
 
 
+    def test_marks_percentage_calculation_and_display(self):
+        from analytics.grading import calculate_percentage, format_percentage
+
+        # Unit checks for formula and all edge cases
+        self.assertEqual(calculate_percentage(85, 100), 85.0)
+        self.assertEqual(format_percentage(calculate_percentage(85, 100)), "85.00%")
+        self.assertEqual(calculate_percentage(18, 25), 72.0)
+        self.assertEqual(format_percentage(calculate_percentage(18, 25)), "72.00%")
+        self.assertEqual(format_percentage(calculate_percentage(1, 3)), "33.33%")
+        self.assertEqual(calculate_percentage(0, 100), 0.0)
+        self.assertEqual(format_percentage(calculate_percentage(0, 100)), "0.00%")
+        self.assertIsNone(calculate_percentage(None, 100))
+        self.assertEqual(format_percentage(calculate_percentage(None, 100)), "—")
+        self.assertIsNone(calculate_percentage(50, 0))
+        self.assertEqual(format_percentage(calculate_percentage(50, 0)), "—")
+        self.assertIsNone(calculate_percentage(50, None))
+        self.assertEqual(format_percentage(calculate_percentage(50, None)), "—")
+        self.assertIsNone(calculate_percentage(50, -10))
+        self.assertEqual(format_percentage(calculate_percentage(50, -10)), "—")
+
+        # Integration checks across Admin, Teacher, and Student views
+        self._create_first_admin()
+        self._login("sysadmin", "AdminPass!2026")
+        csrf = self._session_csrf()
+
+        self.client.post("/students/add", data={
+            "csrf_token": csrf, "roll_number": "MP-01", "name": "Pct Student",
+            "email": "mp@school.edu", "class_name": "10A",
+        })
+        self.client.post("/subjects/add", data={
+            "csrf_token": csrf, "subject_code": "MTH101", "subject_name": "Math",
+        })
+        self.client.post("/subjects/add", data={
+            "csrf_token": csrf, "subject_code": "ENG101", "subject_name": "English",
+        })
+        self.client.post("/marks/add", data={
+            "csrf_token": csrf, "student_id": "1", "subject_id": "1",
+            "exam_name": "Midterm", "marks_obtained": "0", "max_marks": "100",
+        })
+        self.client.post("/marks/add", data={
+            "csrf_token": csrf, "student_id": "1", "subject_id": "2",
+            "exam_name": "Midterm", "marks_obtained": "18", "max_marks": "25",
+        })
+        self.client.post("/teachers/add", data={
+            "csrf_token": csrf, "full_name": "Pct Teacher",
+            "email": "mpt@school.edu", "username": "pct_t",
+            "password": "TeacherPass!2026", "confirm_password": "TeacherPass!2026",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "add_class", "class_name": "10A",
+        })
+        self.client.post("/teachers/1/assignments", data={
+            "csrf_token": csrf, "action": "save_subjects", "subject_ids": ["1"],
+        })
+        self.client.post("/auth/register", data={
+            "csrf_token": csrf, "full_name": "Pct Student",
+            "email": "mp.u@school.edu", "username": "pct_s",
+            "password": "StudentPass!2026", "confirm_password": "StudentPass!2026",
+            "role": "Student", "student_id": "1",
+        })
+
+        # Admin sees 2-decimal percentages for both subjects (0.00% and 72.00%)
+        admin_marks = self.client.get("/marks/").get_data(as_text=True)
+        self.assertIn("0.00%", admin_marks)
+        self.assertIn("72.00%", admin_marks)
+        admin_detail = self.client.get("/students/1").get_data(as_text=True)
+        self.assertIn("0.00%", admin_detail)
+        self.assertIn("72.00%", admin_detail)
+        admin_subj = self.client.get("/subjects/2").get_data(as_text=True)
+        self.assertIn("72.00%", admin_subj)
+        self._logout()
+
+        # Teacher sees ONLY assigned subject (Math 0.00%, NOT English 72.00%)
+        self._login("pct_t", "TeacherPass!2026")
+        t_marks = self.client.get("/marks/").get_data(as_text=True)
+        self.assertIn("0.00%", t_marks)
+        self.assertNotIn("72.00%", t_marks)
+        self._logout()
+
+        # Student sees own marks & subject-wise percentages (0.00% and 72.00%)
+        self._login("pct_s", "StudentPass!2026")
+        s_marks = self.client.get("/student/marks").get_data(as_text=True)
+        self.assertIn("0.00%", s_marks)
+        self.assertIn("72.00%", s_marks)
+        s_perf = self.client.get("/student/performance").get_data(as_text=True)
+        self.assertIn("0.00%", s_perf)
+        self.assertIn("72.00%", s_perf)
+
+
 if __name__ == "__main__":
     unittest.main()
