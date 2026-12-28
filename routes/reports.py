@@ -69,6 +69,9 @@ def _build_xlsx_response(filename, title, headers, rows):
 
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
+    for index, column in enumerate(ws.iter_cols(), start=1):
+        longest = max((len(str(cell.value)) for cell in column if cell.value is not None), default=0)
+        ws.column_dimensions[get_column_letter(index)].width = max(12, min(45, longest + 3))
 
     stream = io.BytesIO()
     wb.save(stream)
