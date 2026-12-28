@@ -194,6 +194,8 @@ def record_attendance():
 
             if not _is_valid_date(attendance_date):
                 flash("Please enter a valid date (YYYY-MM-DD).", "error")
+            elif mode not in ("single", "bulk"):
+                flash("Please select a valid attendance recording mode.", "error")
             elif mode == "bulk":
                 target_class = request.form.get("class_name", "").strip()
                 if user["role"] == ROLE_TEACHER and (
