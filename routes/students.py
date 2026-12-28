@@ -13,6 +13,7 @@ from auth_utils import (
 from database import get_connection
 from search_utils import escape_like as _escape_like
 from pagination import make_page, PAGE_SIZES
+from record_validation import student_form_values, submitted_values
 
 students_bp = Blueprint("students", __name__, url_prefix="/students")
 
@@ -279,18 +280,12 @@ def student_detail(student_id):
 @roles_required(ROLE_ADMIN)
 def add_student():
     if request.method == "POST":
-        roll_number = request.form.get("roll_number", "").strip()
-        name = request.form.get("name", "").strip()
-        email = request.form.get("email", "").strip() or None
-        class_name = request.form.get("class_name", "").strip()
-
-        if not roll_number or not name or not class_name:
-            flash("Please fill in all required fields.", "error")
-            return render_template("student_form.html", student=None)
-
-        if email and ("@" not in email or "." not in email.split("@")[-1]):
-            flash("Please enter a valid email address.", "error")
-            return render_template("student_form.html", student=None)
+        form_data = submitted_values(request.form, ("roll_number", "name", "email", "class_name"))
+        try:
+            values = student_form_values(request.form)
+        except ValueError as error:
+            flash(str(error), "error")
+            return render_template("student_form.html", student=None, form_data=form_data), 400
 
         connection = get_db()
 
@@ -299,7 +294,7 @@ def add_student():
                 INSERT INTO students
                 (roll_number, name, email, class_name)
                 VALUES (?, ?, ?, ?)
-            """, (roll_number, name, email, class_name))
+            """, (values["roll_number"], values["name"], values["email"], values["class_name"]))
 
             connection.commit()
             flash("Student registered successfully.", "success")
@@ -310,6 +305,7 @@ def add_student():
                 "Roll number or email already exists.",
                 "error"
             )
+            return render_template("student_form.html", student=None, form_data=form_data), 409
 
         finally:
             connection.close()
@@ -333,24 +329,12 @@ def edit_student(student_id):
             return redirect(url_for("students.list_students"))
 
         if request.method == "POST":
-            roll_number = request.form.get("roll_number", "").strip()
-            name = request.form.get("name", "").strip()
-            email = request.form.get("email", "").strip() or None
-            class_name = request.form.get("class_name", "").strip()
-
-            if not roll_number or not name or not class_name:
-                flash("Please fill in all required fields.", "error")
-                return render_template(
-                    "student_form.html",
-                    student=student
-                )
-
-            if email and ("@" not in email or "." not in email.split("@")[-1]):
-                flash("Please enter a valid email address.", "error")
-                return render_template(
-                    "student_form.html",
-                    student=student
-                )
+            form_data = submitted_values(request.form, ("roll_number", "name", "email", "class_name"))
+            try:
+                values = student_form_values(request.form)
+            except ValueError as error:
+                flash(str(error), "error")
+                return render_template("student_form.html", student=student, form_data=form_data), 400
 
             connection.execute("""
                 UPDATE students
@@ -360,10 +344,10 @@ def edit_student(student_id):
                     class_name = ?
                 WHERE id = ?
             """, (
-                roll_number,
-                name,
-                email,
-                class_name,
+                values["roll_number"],
+                values["name"],
+                values["email"],
+                values["class_name"],
                 student_id
             ))
 
@@ -387,10 +371,7 @@ def edit_student(student_id):
             (student_id,)
         ).fetchone()
 
-        return render_template(
-            "student_form.html",
-            student=student
-        )
+        return render_template("student_form.html", student=student, form_data=form_data), 409
 
     finally:
         connection.close()
