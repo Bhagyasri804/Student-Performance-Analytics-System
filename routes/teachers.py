@@ -118,6 +118,10 @@ def add_teacher():
             errors["password"] = (
                 "Password must include uppercase, lowercase, number, and special character."
             )
+        if employee_id and len(employee_id) > 50:
+            errors["employee_id"] = "Employee ID must be at most 50 characters."
+        if department and len(department) > 100:
+            errors["department"] = "Department must be at most 100 characters."
         if password != confirm_password:
             errors["confirm_password"] = "Passwords do not match."
 
@@ -231,6 +235,10 @@ def edit_teacher(teacher_id):
             elif email and (len(email) > 150 or not EMAIL_PATTERN.fullmatch(email)):
                 errors["email"] = "Please enter a valid email address."
 
+            if employee_id and len(employee_id) > 50:
+                errors["employee_id"] = "Employee ID must be at most 50 characters."
+            if department and len(department) > 100:
+                errors["department"] = "Department must be at most 100 characters."
             if errors:
                 flash("Please correct the highlighted errors.", "error")
                 return render_template(
