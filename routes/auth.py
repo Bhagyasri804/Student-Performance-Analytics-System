@@ -191,11 +191,15 @@ def login():
 
         if not identifier:
             errors["identifier"] = "Username or email address is required."
+        elif len(identifier) > 150:
+            errors["identifier"] = "Username or email address must be at most 150 characters."
         if not password:
             errors["password"] = "Password is required."
+        elif len(password) > 128:
+            errors["password"] = "Password must be at most 128 characters."
 
         if errors:
-            flash("Please enter both your username/email and password.", "error")
+            flash("Please check your username/email and password.", "error")
             return render_template(
                 "login.html",
                 identifier=identifier,
