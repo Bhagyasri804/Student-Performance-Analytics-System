@@ -46,6 +46,13 @@ def create_app(test_config=None):
             response.headers["Cache-Control"] = "private, no-store"
         return response
 
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
+
     @app.context_processor
     def inject_auth_context():
         user = g.get("user")
