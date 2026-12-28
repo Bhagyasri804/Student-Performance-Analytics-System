@@ -666,3 +666,61 @@ if __name__ == "__main__":
                 )
             finally:
                 db.close()
+
+    def test_teacher_backfill_ignores_non_teacher_users(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "non-teacher-users.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    email TEXT,
+                    role TEXT
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES
+                    (61, 'Student User', 'student@school.edu', 'Student'),
+                    (62, 'Admin User', 'admin@school.edu', 'Admin'),
+                    (63, 'Teacher User', 'teacher@school.edu', 'Teacher');
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                profiles = db.execute("""
+                    SELECT user_id, full_name, email
+                    FROM teachers
+                    ORDER BY user_id
+                """).fetchall()
+
+                self.assertEqual(len(profiles), 1)
+                self.assertEqual(profiles[0]["user_id"], 63)
+                self.assertEqual(profiles[0]["full_name"], "Teacher User")
+                self.assertEqual(profiles[0]["email"], "teacher@school.edu")
+
+                self.assertEqual(
+                    db.execute(
+                        "SELECT COUNT(*) FROM teachers WHERE user_id IN (61, 62)"
+                    ).fetchone()[0],
+                    0
+                )
+            finally:
+                db.close()
