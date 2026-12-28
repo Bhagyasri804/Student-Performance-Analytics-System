@@ -11,6 +11,7 @@ from auth_utils import (
 )
 from database import get_connection
 from search_utils import contains_pattern
+from teacher_directory import attach_assignments, assignment_status, ASSIGNMENT_OPTIONS
 from routes.auth import (
     DIGIT_PATTERN, EMAIL_PATTERN, LOWERCASE_PATTERN,
     SPECIAL_CHAR_PATTERN, UPPERCASE_PATTERN, USERNAME_PATTERN,
@@ -57,25 +58,17 @@ def list_teachers():
             ORDER BY teachers.full_name COLLATE NOCASE
         """, tuple([contains_pattern(search)] * 4)).fetchall()
 
-        teachers = []
-        for row in rows:
-            item = dict(row)
-            item["classes"] = get_teacher_assigned_classes(
-                connection, row["id"]
-            )
-            subject_rows = connection.execute("""
-                SELECT subjects.subject_code, subjects.subject_name
-                FROM teacher_subject_assignments tsa
-                JOIN subjects ON subjects.id = tsa.subject_id
-                WHERE tsa.teacher_id = ?
-                ORDER BY subjects.subject_name COLLATE NOCASE
-            """, (row["id"],)).fetchall()
-            item["subjects"] = [dict(s) for s in subject_rows]
-            teachers.append(item)
+        teachers = attach_assignments(connection, rows)
+        assignment = request.args.get("assignment", "")
+        if assignment not in {key for key, _ in ASSIGNMENT_OPTIONS}:
+            assignment = ""
+        if assignment:
+            teachers = [teacher for teacher in teachers if assignment_status(teacher)[assignment]]
     finally:
         connection.close()
 
-    return render_template("teachers.html", teachers=teachers, search=search)
+    return render_template("teachers.html", teachers=teachers, search=search,
+                           assignment=assignment, assignment_options=ASSIGNMENT_OPTIONS)
 
 
 @teachers_bp.route("/add", methods=["GET", "POST"])

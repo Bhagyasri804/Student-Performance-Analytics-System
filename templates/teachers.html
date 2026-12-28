@@ -11,10 +11,17 @@
 
 <div class="card shadow-sm p-4">
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-9">
+        <div class="col-md-6">
             <input type="search" name="search" class="form-control"
                    placeholder="Search name, email, employee ID, or department..."
                    value="{{ search }}">
+        </div>
+        <div class="col-md-3">
+            <label for="assignment-filter" class="visually-hidden">Assignment coverage</label>
+            <select id="assignment-filter" name="assignment" class="form-select">
+                <option value="">All assignments</option>
+                {% for value, label in assignment_options %}<option value="{{ value }}" {{ 'selected' if assignment == value else '' }}>{{ label }}</option>{% endfor %}
+            </select>
         </div>
         <div class="col-md-3 d-flex gap-2">
             <button class="btn btn-primary flex-fill">Search</button>
@@ -22,6 +29,7 @@
         </div>
     </form>
 
+    <p class="small text-secondary">{{ teachers|length }} matching teachers</p>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
