@@ -26,3 +26,9 @@ def student_form_values(form):
 
 def submitted_values(form, fields):
     return {field: form.get(field, "").strip() for field in fields}
+
+def subject_form_values(form):
+    return {
+        "subject_code": clean_text(form, "subject_code", "Subject code", 50),
+        "subject_name": clean_text(form, "subject_name", "Subject name", 150),
+    }
