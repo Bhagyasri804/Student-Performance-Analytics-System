@@ -69,6 +69,22 @@
     {% include "_grade_legend.html" %}
 </div>
 
+<div class="card shadow-sm p-4 mb-4">
+    <h3 class="h5 fw-bold mb-3">Exam-wise Breakdown</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Exam</th><th>Entries</th><th>Average</th><th>Highest</th><th>Lowest</th><th>Passed</th><th>Below pass</th><th>Missing</th><th>Pass rate</th></tr></thead>
+            <tbody>
+                {% for exam in dashboard.exam_summary %}
+                <tr><td><a href="{{ url_for('dashboard.student_marks', exam_name=exam.exam_name) }}">{{ exam.exam_name }}</a></td>
+                    <td>{{ exam.entry_count }}</td><td>{{ exam.average_percentage|format_percentage }}</td>
+                    <td>{{ exam.highest_percentage|format_percentage }}</td><td>{{ exam.lowest_percentage|format_percentage }}</td>
+                    <td>{{ exam.passed_count }}</td><td>{{ exam.below_pass_count }}</td><td>{{ exam.missing_count }}</td><td>{{ exam.pass_rate|format_percentage }}</td></tr>
+                {% else %}<tr><td colspan="9" class="text-center text-secondary">No exam records yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 <div class="card shadow-sm p-4">
     <h3 class="h5 fw-bold mb-3">Progress Trend</h3>
     {% if dashboard.chart_data.progressTrend.supported %}

@@ -1,3 +1,4 @@
+from analytics.exam_summary import summarize_exams
 from analytics.grading import (
     calculate_grade,
     calculate_percentage,
@@ -104,25 +105,11 @@ def get_student_dashboard_data(database_path, student_id):
             )
         )
 
-        # Exam-wise aggregation
-        exam_map = {}
-        for m in marks_list:
-            key = m["exam_name"]
-            if m["percentage"] is not None:
-                exam_map.setdefault(key, []).append(m["percentage"])
-            else:
-                exam_map.setdefault(key, [])
-        exam_summary = []
-        for exam_name, pcts in exam_map.items():
-            avg_pct = round(sum(pcts) / len(pcts), 2) if pcts else None
-            grade = calculate_grade(avg_pct)
-            exam_summary.append({
-                "exam_name": exam_name,
-                "subject_count": len(pcts),
-                "average_percentage": avg_pct,
-                "grade": grade,
-                "grade_badge": grade_badge_class(grade),
-            })
+        exam_summary = summarize_exams(marks_list)
+        for exam in exam_summary:
+            grade = calculate_grade(exam["average_percentage"])
+            exam["grade"] = grade
+            exam["grade_badge"] = grade_badge_class(grade)
 
         # Progress trend by recorded date
         trend_rows = connection.execute("""
