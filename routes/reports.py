@@ -25,7 +25,10 @@ VALID_FORMATS = ("csv", "xlsx")
 
 def _sanitize_cell(value):
     """Prevent spreadsheet formula injection on exported string values."""
-    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@"):
+    if isinstance(value, str) and (
+        value.startswith(("\t", "\r", "\n"))
+        or value.lstrip().startswith(("=", "+", "-", "@"))
+    ):
         return "'" + value
     return value
 
@@ -33,7 +36,7 @@ def _sanitize_cell(value):
 def _build_csv_response(filename, headers, rows):
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(headers)
+    writer.writerow([_sanitize_cell(v) for v in headers])
     for row in rows:
         writer.writerow([_sanitize_cell(v) for v in row])
 
@@ -50,7 +53,7 @@ def _build_xlsx_response(filename, title, headers, rows):
     wb = Workbook()
     ws = wb.active
     ws.title = title[:31]
-    ws.append(headers)
+    ws.append([_sanitize_cell(v) for v in headers])
     for cell in ws[1]:
         cell.font = Font(bold=True)
     for row in rows:
@@ -180,8 +183,11 @@ def export_report(report_type, fmt):
 
     filename = f"{report_type}_report_{date.today().isoformat()}"
     if fmt == "csv":
-        return _build_csv_response(filename, headers, rows)
-    return _build_xlsx_response(filename, title, headers, rows)
+        response = _build_csv_response(filename, headers, rows)
+    else:
+        response = _build_xlsx_response(filename, title, headers, rows)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _query_report_data(
