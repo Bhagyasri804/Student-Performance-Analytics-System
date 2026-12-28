@@ -10,6 +10,7 @@ from auth_utils import (
     get_teacher_assigned_subject_ids, roles_required
 )
 from database import get_connection
+from search_utils import contains_pattern
 from routes.auth import (
     DIGIT_PATTERN, EMAIL_PATTERN, LOWERCASE_PATTERN,
     SPECIAL_CHAR_PATTERN, UPPERCASE_PATTERN, USERNAME_PATTERN,
@@ -49,12 +50,12 @@ def list_teachers():
                 ) AS subject_count
             FROM teachers
             LEFT JOIN users ON users.id = teachers.user_id
-            WHERE teachers.full_name LIKE ?
-               OR COALESCE(teachers.email, '') LIKE ?
-               OR COALESCE(teachers.employee_id, '') LIKE ?
-               OR COALESCE(teachers.department, '') LIKE ?
+            WHERE teachers.full_name LIKE ? ESCAPE '\\'
+               OR COALESCE(teachers.email, '') LIKE ? ESCAPE '\\'
+               OR COALESCE(teachers.employee_id, '') LIKE ? ESCAPE '\\'
+               OR COALESCE(teachers.department, '') LIKE ? ESCAPE '\\'
             ORDER BY teachers.full_name COLLATE NOCASE
-        """, tuple([f"%{search}%"] * 4)).fetchall()
+        """, tuple([contains_pattern(search)] * 4)).fetchall()
 
         teachers = []
         for row in rows:

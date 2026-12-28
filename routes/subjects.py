@@ -11,6 +11,7 @@ from auth_utils import (
     get_teacher_scope, roles_required
 )
 from database import get_connection
+from search_utils import contains_pattern
 
 subjects_bp = Blueprint("subjects", __name__, url_prefix="/subjects")
 
@@ -27,8 +28,8 @@ def list_subjects():
     connection = get_db()
 
     try:
-        where = ["(subject_name LIKE ? OR subject_code LIKE ?)"]
-        params = [f"%{search}%", f"%{search}%"]
+        where = ["(subject_name LIKE ? ESCAPE '\\' OR subject_code LIKE ? ESCAPE '\\')"]
+        params = [contains_pattern(search), contains_pattern(search)]
 
         if user["role"] == ROLE_TEACHER:
             scope = get_teacher_scope(connection, user)
