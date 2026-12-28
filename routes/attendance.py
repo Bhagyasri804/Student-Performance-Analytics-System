@@ -216,9 +216,11 @@ def record_attendance():
 
                 saved = 0
                 skipped = 0
+                unselected = 0
                 for srow in student_rows:
                     status = request.form.get(f"status_{srow['id']}", "").strip()
                     if status not in VALID_STATUSES:
+                        unselected += 1
                         continue
                     try:
                         connection.execute("""
@@ -234,6 +236,8 @@ def record_attendance():
                     msg = f"Recorded attendance for {saved} student(s) on {attendance_date}."
                     if skipped:
                         msg += f" Skipped {skipped} duplicate entry/entries."
+                    if unselected:
+                        msg += f" Omitted {unselected} student(s) without a valid status."
                     flash(msg, "success")
                     return redirect(url_for("attendance.list_attendance"))
                 flash(
