@@ -12,6 +12,7 @@ from auth_utils import (
     get_teacher_scope, roles_required
 )
 from database import get_connection
+from search_utils import contains_pattern
 
 attendance_bp = Blueprint("attendance", __name__, url_prefix="/attendance")
 
@@ -40,10 +41,10 @@ def list_attendance():
 
     connection = get_db()
     try:
-        where = ["(students.name LIKE ? OR students.roll_number LIKE ?)"]
-        params = [f"%{search}%", f"%{search}%"]
-        summary_where = ["(students.name LIKE ? OR students.roll_number LIKE ?)"]
-        summary_params = [f"%{search}%", f"%{search}%"]
+        where = ["(students.name LIKE ? ESCAPE '\\' OR students.roll_number LIKE ? ESCAPE '\\')"]
+        params = [contains_pattern(search), contains_pattern(search)]
+        summary_where = ["(students.name LIKE ? ESCAPE '\\' OR students.roll_number LIKE ? ESCAPE '\\')"]
+        summary_params = [contains_pattern(search), contains_pattern(search)]
 
         if user["role"] == ROLE_TEACHER:
             scope = get_teacher_scope(connection, user)
