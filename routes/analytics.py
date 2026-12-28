@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, current_app, g
+from flask import Blueprint, render_template, current_app, g, abort
 
 from analytics.admin_analytics import (
     get_admin_dashboard_data,
@@ -100,6 +100,12 @@ def subject_performance():
             data["subject_performance"] if data else []
         )
         return render_template("subject_analysis.html", subjects=subjects)
+
+    if user["role"] == ROLE_STUDENT:
+        if not user["student_id"]:
+            abort(403, description="No student record is linked to this account.")
+        subjects = _decorate_subjects(get_subject_analysis(db_path, user["student_id"]))
+        return render_template("subject_analysis.html", subjects=subjects, personal=True)
 
     subjects = _decorate_subjects(get_subject_analysis(db_path))
     return render_template("subject_analysis.html", subjects=subjects)
