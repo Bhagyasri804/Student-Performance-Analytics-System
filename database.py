@@ -4,9 +4,13 @@ from pathlib import Path
 
 def get_connection(database_path):
     connection = sqlite3.connect(database_path)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    return connection
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        return connection
+    except Exception:
+        connection.close()
+        raise
 
 
 def _migrate_users_table(connection):
@@ -99,6 +103,9 @@ def _ensure_indexes(connection):
         CREATE INDEX IF NOT EXISTS idx_marks_subject_id
         ON marks (subject_id);
 
+        CREATE INDEX IF NOT EXISTS idx_students_name_roll
+        ON students (name COLLATE NOCASE, roll_number COLLATE NOCASE);
+
         CREATE INDEX IF NOT EXISTS idx_marks_created_at
         ON marks (created_at);
 
@@ -107,6 +114,9 @@ def _ensure_indexes(connection):
 
         CREATE UNIQUE INDEX IF NOT EXISTS idx_marks_student_subject_exam
         ON marks (student_id, subject_id, exam_name);
+
+        CREATE INDEX IF NOT EXISTS idx_marks_student_created
+        ON marks (student_id, created_at, id);
 
         CREATE INDEX IF NOT EXISTS idx_attendance_date
         ON attendance (attendance_date);
