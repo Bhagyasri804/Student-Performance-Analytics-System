@@ -592,3 +592,77 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+
+    def test_teacher_backfill_preserves_already_linked_profiles(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "linked-teachers.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    email TEXT,
+                    role TEXT
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES
+                    (41, 'Linked Teacher Updated', 'linked@school.edu', 'Teacher'),
+                    (42, 'New Teacher', 'new@school.edu', 'Teacher');
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+
+                INSERT INTO teachers
+                    (id, user_id, employee_id, full_name, email,
+                     department, created_at)
+                VALUES
+                    (50, 41, 'EMP-050', 'Original Linked Teacher',
+                     'original@school.edu', 'Science',
+                     '2024-02-10 09:00:00');
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                linked = db.execute("""
+                    SELECT user_id, employee_id, full_name, email,
+                           department, created_at
+                    FROM teachers WHERE id = 50
+                """).fetchone()
+
+                self.assertEqual(linked["user_id"], 41)
+                self.assertEqual(linked["employee_id"], "EMP-050")
+                self.assertEqual(linked["full_name"], "Original Linked Teacher")
+                self.assertEqual(linked["email"], "original@school.edu")
+                self.assertEqual(linked["department"], "Science")
+                self.assertEqual(linked["created_at"], "2024-02-10 09:00:00")
+
+                created = db.execute("""
+                    SELECT user_id, full_name, email
+                    FROM teachers WHERE user_id = 42
+                """).fetchone()
+
+                self.assertIsNotNone(created)
+                self.assertEqual(created["full_name"], "New Teacher")
+                self.assertEqual(created["email"], "new@school.edu")
+
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM teachers").fetchone()[0],
+                    2
+                )
+            finally:
+                db.close()
