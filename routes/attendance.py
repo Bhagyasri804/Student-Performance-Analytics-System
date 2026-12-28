@@ -24,8 +24,7 @@ def get_db():
 
 def _is_valid_date(date_str):
     try:
-        date.fromisoformat(date_str)
-        return True
+        return date.fromisoformat(date_str).isoformat() == date_str
     except (ValueError, TypeError):
         return False
 
@@ -195,6 +194,8 @@ def record_attendance():
 
             if not _is_valid_date(attendance_date):
                 flash("Please enter a valid date (YYYY-MM-DD).", "error")
+            elif mode not in ("single", "bulk"):
+                flash("Please select a valid attendance recording mode.", "error")
             elif mode == "bulk":
                 target_class = request.form.get("class_name", "").strip()
                 if user["role"] == ROLE_TEACHER and (
@@ -215,9 +216,11 @@ def record_attendance():
 
                 saved = 0
                 skipped = 0
+                unselected = 0
                 for srow in student_rows:
                     status = request.form.get(f"status_{srow['id']}", "").strip()
                     if status not in VALID_STATUSES:
+                        unselected += 1
                         continue
                     try:
                         connection.execute("""
@@ -233,6 +236,8 @@ def record_attendance():
                     msg = f"Recorded attendance for {saved} student(s) on {attendance_date}."
                     if skipped:
                         msg += f" Skipped {skipped} duplicate entry/entries."
+                    if unselected:
+                        msg += f" Omitted {unselected} student(s) without a valid status."
                     flash(msg, "success")
                     return redirect(url_for("attendance.list_attendance"))
                 flash(
