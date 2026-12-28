@@ -12,6 +12,7 @@ from auth_utils import (
 )
 from database import get_connection
 from search_utils import contains_pattern
+from record_validation import subject_form_values, submitted_values
 
 subjects_bp = Blueprint("subjects", __name__, url_prefix="/subjects")
 
@@ -98,12 +99,12 @@ def subject_detail(subject_id):
 @roles_required(ROLE_ADMIN)
 def add_subject():
     if request.method == "POST":
-        subject_code = request.form.get("subject_code", "").strip()
-        subject_name = request.form.get("subject_name", "").strip()
-
-        if not subject_code or not subject_name:
-            flash("Please fill in all required fields.", "error")
-            return render_template("subject_form.html", subject=None)
+        form_data = submitted_values(request.form, ("subject_code", "subject_name"))
+        try:
+            values = subject_form_values(request.form)
+        except ValueError as error:
+            flash(str(error), "error")
+            return render_template("subject_form.html", subject=None, form_data=form_data), 400
 
         connection = get_db()
 
@@ -111,7 +112,7 @@ def add_subject():
             connection.execute("""
                 INSERT INTO subjects (subject_code, subject_name)
                 VALUES (?, ?)
-            """, (subject_code, subject_name))
+            """, (values["subject_code"], values["subject_name"]))
 
             connection.commit()
             flash("Subject added successfully.", "success")
@@ -119,6 +120,7 @@ def add_subject():
 
         except sqlite3.IntegrityError:
             flash("Subject code already exists.", "error")
+            return render_template("subject_form.html", subject=None, form_data=form_data), 409
 
         finally:
             connection.close()
@@ -142,18 +144,18 @@ def edit_subject(subject_id):
             return redirect(url_for("subjects.list_subjects"))
 
         if request.method == "POST":
-            subject_code = request.form.get("subject_code", "").strip()
-            subject_name = request.form.get("subject_name", "").strip()
-
-            if not subject_code or not subject_name:
-                flash("Please fill in all required fields.", "error")
-                return render_template("subject_form.html", subject=subject)
+            form_data = submitted_values(request.form, ("subject_code", "subject_name"))
+            try:
+                values = subject_form_values(request.form)
+            except ValueError as error:
+                flash(str(error), "error")
+                return render_template("subject_form.html", subject=subject, form_data=form_data), 400
 
             connection.execute("""
                 UPDATE subjects
                 SET subject_code = ?, subject_name = ?
                 WHERE id = ?
-            """, (subject_code, subject_name, subject_id))
+            """, (values["subject_code"], values["subject_name"], subject_id))
 
             connection.commit()
             flash("Subject updated successfully.", "success")
@@ -167,7 +169,7 @@ def edit_subject(subject_id):
             "SELECT * FROM subjects WHERE id = ?",
             (subject_id,)
         ).fetchone()
-        return render_template("subject_form.html", subject=subject)
+        return render_template("subject_form.html", subject=subject, form_data=form_data), 409
 
     finally:
         connection.close()
