@@ -362,3 +362,54 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_legacy_user_migration_is_idempotent(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "legacy-idempotent.db"
+            legacy = sqlite3.connect(path)
+            legacy.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    email TEXT,
+                    role TEXT
+                )
+            """)
+            legacy.execute("""
+                INSERT INTO users (id, full_name, email, role)
+                VALUES (7, 'Stable Admin', 'stable@school.edu', 'Admin')
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+            init_db(path)
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                rows = db.execute(
+                    "SELECT id, full_name, email, username, role "
+                    "FROM users"
+                ).fetchall()
+
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["id"], 7)
+                self.assertEqual(rows[0]["full_name"], "Stable Admin")
+                self.assertEqual(rows[0]["email"], "stable@school.edu")
+                self.assertIsNone(rows[0]["username"])
+                self.assertEqual(rows[0]["role"], "Admin")
+
+                indexes = {
+                    row["name"]
+                    for row in db.execute("PRAGMA index_list(users)")
+                }
+                self.assertTrue({
+                    "idx_users_email_nocase",
+                    "idx_users_username_nocase",
+                    "idx_users_student_id"
+                }.issubset(indexes))
+            finally:
+                db.close()
+
