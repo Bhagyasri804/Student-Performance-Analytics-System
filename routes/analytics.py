@@ -7,6 +7,7 @@ from analytics.admin_analytics import (
 from analytics.grading import calculate_grade, grade_badge_class, SUBJECT_SORT_OPTIONS, ALLOWED_SUBJECT_SORTS
 from analytics.subject_filters import filter_subjects
 from analytics.subject_analysis import get_subject_analysis
+from analytics.record_coverage import class_record_coverage
 from analytics.teacher_analytics import get_teacher_dashboard_data
 from auth_utils import (
     ROLE_ADMIN, ROLE_STUDENT, ROLE_TEACHER,
@@ -119,3 +120,18 @@ def subject_performance():
 
     subjects = _decorate_subjects(get_subject_analysis(db_path))
     return render_subjects(subjects)
+
+
+@analytics_bp.route("/coverage")
+@roles_required(ROLE_ADMIN, ROLE_TEACHER)
+def record_coverage():
+    connection = get_connection(current_app.config["DATABASE"])
+    try:
+        classes = subject_ids = None
+        if g.user["role"] == ROLE_TEACHER:
+            scope = get_teacher_scope(connection, g.user)
+            classes, subject_ids = scope["classes"], scope["subject_ids"]
+        rows = class_record_coverage(connection, classes, subject_ids)
+    finally:
+        connection.close()
+    return render_template("record_coverage.html", rows=rows)
