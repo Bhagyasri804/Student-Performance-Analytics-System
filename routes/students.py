@@ -11,6 +11,7 @@ from auth_utils import (
     get_teacher_scope, roles_required
 )
 from database import get_connection
+from search_utils import escape_like as _escape_like
 
 students_bp = Blueprint("students", __name__, url_prefix="/students")
 
@@ -19,12 +20,6 @@ def get_db():
     return get_connection(current_app.config["DATABASE"])
 
 
-def _escape_like(value):
-    return (
-        value.replace("\\", "\\\\")
-        .replace("%", "\\%")
-        .replace("_", "\\_")
-    )
 
 
 DEFAULT_STUDENT_ORDER = "name COLLATE NOCASE ASC, roll_number COLLATE NOCASE ASC"
