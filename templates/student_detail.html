@@ -26,6 +26,29 @@
 </div>
 
 <div class="card shadow-sm p-4 mb-4 print-section-card">
+    <h3 class="h5 fw-bold mb-3">Subject Performance Summary</h3>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Subject</th><th>Entries</th><th>Average</th><th>Passed</th><th>Below pass</th><th>Unavailable</th><th>Pass rate</th><th>Grade</th></tr></thead>
+        <tbody>{% for row in detail.subject_breakdown %}
+            <tr><td>{{ row.subject_name }} ({{ row.subject_code }})</td><td>{{ row.entries }}</td>
+                <td>{{ row.average_percentage|format_percentage }}</td><td>{{ row.passed }}</td><td>{{ row.below_pass }}</td><td>{{ row.missing }}</td>
+                <td>{{ row.pass_rate|format_percentage }}</td><td><span class="badge {{ row.grade_badge }}">{{ row.grade }}</span></td></tr>
+            {% else %}<tr><td colspan="8" class="text-center text-secondary">No subject records.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+<div class="card shadow-sm p-4 mb-4 print-section-card">
+    <h3 class="h5 fw-bold mb-3">Exam Performance Summary</h3>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Exam</th><th>Entries</th><th>Average</th><th>Highest</th><th>Lowest</th><th>Pass rate</th></tr></thead>
+        <tbody>{% for row in detail.exam_breakdown %}
+            <tr><td>{{ row.exam_name }}</td><td>{{ row.entry_count }}</td><td>{{ row.average_percentage|format_percentage }}</td>
+                <td>{{ row.highest_percentage|format_percentage }}</td><td>{{ row.lowest_percentage|format_percentage }}</td><td>{{ row.pass_rate|format_percentage }}</td></tr>
+            {% else %}<tr><td colspan="6" class="text-center text-secondary">No exam records.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+<div class="card shadow-sm p-4 mb-4 print-section-card">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h3 class="h5 fw-bold mb-0">Marks Records</h3>
         <div class="d-flex gap-2 no-print">
