@@ -530,3 +530,65 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_teacher_backfill_creates_profiles_for_null_emails(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "null-email-teachers.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    email TEXT,
+                    role TEXT
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES
+                    (31, 'Teacher Without Email A', NULL, 'Teacher'),
+                    (32, 'Teacher Without Email B', NULL, 'Teacher');
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                profiles = db.execute("""
+                    SELECT user_id, full_name, email
+                    FROM teachers
+                    WHERE user_id IN (31, 32)
+                    ORDER BY user_id
+                """).fetchall()
+
+                self.assertEqual(len(profiles), 2)
+                self.assertEqual(profiles[0]["user_id"], 31)
+                self.assertEqual(
+                    profiles[0]["full_name"], "Teacher Without Email A"
+                )
+                self.assertIsNone(profiles[0]["email"])
+                self.assertEqual(profiles[1]["user_id"], 32)
+                self.assertEqual(
+                    profiles[1]["full_name"], "Teacher Without Email B"
+                )
+                self.assertIsNone(profiles[1]["email"])
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM teachers").fetchone()[0],
+                    2
+                )
+            finally:
+                db.close()
+
