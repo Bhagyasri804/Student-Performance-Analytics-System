@@ -129,10 +129,11 @@ def get_student_dashboard_data(database_path, student_id):
             SELECT
                 DATE(created_at) AS recorded_date,
                 COUNT(*) AS entry_count,
-                ROUND(AVG(marks_obtained * 100.0 / max_marks), 2)
+                ROUND(AVG((marks_obtained * 1.0 / max_marks) * 100.0), 2)
                     AS average_percentage
             FROM marks
-            WHERE student_id = ? AND created_at IS NOT NULL
+            WHERE student_id = ? AND DATE(created_at) IS NOT NULL
+              AND max_marks > 0 AND marks_obtained BETWEEN 0 AND max_marks
             GROUP BY DATE(created_at)
             ORDER BY recorded_date ASC
         """, (student_id,)).fetchall()
