@@ -186,3 +186,82 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_legacy_users_table_adds_columns_and_unique_indexes(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "legacy-users.db"
+            legacy = sqlite3.connect(path)
+            legacy.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT
+                )
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                columns = {
+                    row["name"]
+                    for row in db.execute("PRAGMA table_info(users)")
+                }
+                self.assertTrue({
+                    "full_name", "email", "username", "password_hash",
+                    "role", "student_id", "created_at"
+                }.issubset(columns))
+
+                indexes = {
+                    row["name"]
+                    for row in db.execute("PRAGMA index_list(users)")
+                }
+                self.assertTrue({
+                    "idx_users_email_nocase",
+                    "idx_users_username_nocase",
+                    "idx_users_student_id"
+                }.issubset(indexes))
+
+                db.execute("""
+                    INSERT INTO students (roll_number, name, class_name)
+                    VALUES ('M1', 'Migration Student', 'A')
+                """)
+                student_id = db.execute(
+                    "SELECT id FROM students WHERE roll_number = 'M1'"
+                ).fetchone()[0]
+
+                db.execute("""
+                    INSERT INTO users
+                    (full_name, email, username, password_hash, role, student_id)
+                    VALUES ('Legacy User', 'legacy@test.com', 'legacy',
+                            'hash', 'Student', ?)
+                """, (student_id,))
+                db.commit()
+
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("""
+                        INSERT INTO users
+                        (full_name, email, username, password_hash, role)
+                        VALUES ('Duplicate Email', 'LEGACY@test.com',
+                                'other', 'hash', 'Admin')
+                    """)
+
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("""
+                        INSERT INTO users
+                        (full_name, email, username, password_hash, role)
+                        VALUES ('Duplicate Username', 'other@test.com',
+                                'LEGACY', 'hash', 'Admin')
+                    """)
+
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("""
+                        INSERT INTO users
+                        (full_name, email, username, password_hash, role, student_id)
+                        VALUES ('Duplicate Student', 'third@test.com',
+                                'third', 'hash', 'Student', ?)
+                    """, (student_id,))
+            finally:
+                db.close()
+
