@@ -103,6 +103,9 @@ def _ensure_indexes(connection):
         CREATE INDEX IF NOT EXISTS idx_marks_subject_id
         ON marks (subject_id);
 
+        CREATE INDEX IF NOT EXISTS idx_students_name_roll
+        ON students (name COLLATE NOCASE, roll_number COLLATE NOCASE);
+
         CREATE INDEX IF NOT EXISTS idx_marks_created_at
         ON marks (created_at);
 
