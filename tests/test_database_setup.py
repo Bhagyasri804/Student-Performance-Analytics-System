@@ -852,3 +852,73 @@ if __name__ == "__main__":
                 self.assertEqual(profiles[1]["department"], "Mathematics")
             finally:
                 db.close()
+
+    def test_teacher_backfill_does_not_reuse_email_of_linked_profile(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "linked-email-conflict.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    role TEXT NOT NULL
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES
+                    (100, 'Existing Linked User', 'shared@school.edu', 'Teacher'),
+                    (101, 'Unlinked Teacher', 'shared@school.edu', 'Teacher');
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+
+                INSERT INTO teachers
+                    (id, user_id, employee_id, full_name, email, department)
+                VALUES
+                    (110, 100, 'EMP-110', 'Original Profile',
+                     'shared@school.edu', 'Science');
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                original = db.execute("""
+                    SELECT user_id, employee_id, full_name, email, department
+                    FROM teachers WHERE id = 110
+                """).fetchone()
+
+                self.assertEqual(original["user_id"], 100)
+                self.assertEqual(original["employee_id"], "EMP-110")
+                self.assertEqual(original["full_name"], "Original Profile")
+                self.assertEqual(original["email"], "shared@school.edu")
+                self.assertEqual(original["department"], "Science")
+
+                created = db.execute("""
+                    SELECT user_id, full_name, email
+                    FROM teachers WHERE user_id = 101
+                """).fetchone()
+
+                self.assertIsNotNone(created)
+                self.assertEqual(created["full_name"], "Unlinked Teacher")
+                self.assertEqual(created["email"], "shared@school.edu")
+
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM teachers").fetchone()[0],
+                    2
+                )
+            finally:
+                db.close()
