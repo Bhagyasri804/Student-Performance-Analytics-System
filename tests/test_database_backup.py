@@ -37,3 +37,41 @@ class DatabaseBackupTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 create_database_backup(directory/"missing",directory/"backup")
             self.assertFalse((directory/"backup").exists())
+
+    def test_missing_destination_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "source.sqlite"
+            destination = directory / "missing" / "backup.sqlite"
+            init_db(source)
+
+            with self.assertRaises(FileNotFoundError):
+                create_database_backup(source, destination)
+
+            self.assertFalse(destination.exists())
+
+    def test_failed_backup_removes_partial_destination(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "source.sqlite"
+            destination = directory / "backup.sqlite"
+            init_db(source)
+
+            real_connect = sqlite3.connect
+            source_connection = real_connect(
+                source.as_uri() + "?mode=ro", uri=True
+            )
+            closed_destination = real_connect(":memory:")
+            closed_destination.close()
+
+            from unittest.mock import patch
+            with patch(
+                "database_backup.sqlite3.connect",
+                side_effect=[source_connection, closed_destination]
+            ):
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    create_database_backup(source, destination)
+
+            self.assertFalse(destination.exists())
