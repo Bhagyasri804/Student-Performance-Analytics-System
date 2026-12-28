@@ -24,8 +24,7 @@ def get_db():
 
 def _is_valid_date(date_str):
     try:
-        date.fromisoformat(date_str)
-        return True
+        return date.fromisoformat(date_str).isoformat() == date_str
     except (ValueError, TypeError):
         return False
 
