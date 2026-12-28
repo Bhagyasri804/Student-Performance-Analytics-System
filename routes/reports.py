@@ -301,6 +301,10 @@ def _query_report_data(
             else:
                 marks_sub_filter = " AND 1 = 0"
 
+        if student_filter is not None:
+            where.append("students.id = ?")
+            params.append(student_filter)
+
         if class_filter and role != ROLE_STUDENT:
             where.append("students.class_name = ? COLLATE NOCASE")
             params.append(class_filter)
@@ -504,6 +508,10 @@ def _query_report_data(
             where.append(f"students.class_name COLLATE NOCASE IN ({cph})")
             params.extend(teacher_classes)
 
+        if student_filter is not None:
+            where.append("attendance.student_id = ?")
+            params.append(student_filter)
+
         if class_filter and role != ROLE_STUDENT:
             where.append("students.class_name = ? COLLATE NOCASE")
             params.append(class_filter)
@@ -564,6 +572,10 @@ def _query_report_data(
         params.extend(teacher_classes)
         where.append(f"marks.subject_id IN ({sph})")
         params.extend(teacher_subject_ids)
+
+    if student_filter is not None:
+        where.append("marks.student_id = ?")
+        params.append(student_filter)
 
     if class_filter and role != ROLE_STUDENT:
         where.append("students.class_name = ? COLLATE NOCASE")
