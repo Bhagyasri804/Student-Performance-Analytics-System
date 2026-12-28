@@ -10,6 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from analytics.grading import calculate_grade, calculate_percentage
+from analytics.mark_filters import ALLOWED_RESULTS, matches_result
 from analytics.date_ranges import attendance_date_conditions
 from analytics.attendance_filters import VALID_ATTENDANCE_STATUSES
 from search_utils import contains_pattern
@@ -133,8 +134,18 @@ def export_report(report_type, fmt):
     if subject_filter_raw:
         try:
             subject_filter = int(subject_filter_raw)
+            if not 1 <= subject_filter <= 2**63 - 1:
+                raise ValueError
         except ValueError:
             abort(400, description="Invalid subject filter.")
+
+    marks_filters = {}
+    if report_type == "marks":
+        result = request.args.get("result", "")
+        if result and result not in ALLOWED_RESULTS:
+            abort(400, description="Invalid result filter.")
+        marks_filters = {"exam_filter": request.args.get("exam_name", "").strip(),
+                         "marks_result": result, "marks_search": request.args.get("search", "").strip()}
 
     attendance_filters = {}
     if report_type == "attendance":
@@ -200,6 +211,7 @@ def export_report(report_type, fmt):
             teacher_classes=teacher_classes,
             teacher_subject_ids=teacher_subject_ids,
             **attendance_filters,
+            **marks_filters,
         )
     finally:
         connection.close()
@@ -225,6 +237,9 @@ def _query_report_data(
     attendance_params=(),
     attendance_status="",
     attendance_search="",
+    exam_filter="",
+    marks_result="",
+    marks_search="",
 ):
     role = user["role"]
 
