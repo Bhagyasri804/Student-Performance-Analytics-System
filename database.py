@@ -115,6 +115,9 @@ def _ensure_indexes(connection):
         CREATE UNIQUE INDEX IF NOT EXISTS idx_marks_student_subject_exam
         ON marks (student_id, subject_id, exam_name);
 
+        CREATE INDEX IF NOT EXISTS idx_marks_student_created
+        ON marks (student_id, created_at, id);
+
         CREATE INDEX IF NOT EXISTS idx_attendance_date
         ON attendance (attendance_date);
 
