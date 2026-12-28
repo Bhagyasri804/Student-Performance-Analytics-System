@@ -7,7 +7,8 @@ from flask import (
     request, send_file
 )
 from openpyxl import Workbook
-from openpyxl.styles import Font
+from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.utils import get_column_letter
 
 from analytics.grading import calculate_grade, calculate_percentage
 from analytics.mark_filters import ALLOWED_RESULTS, matches_result
@@ -59,9 +60,18 @@ def _build_xlsx_response(filename, title, headers, rows):
     ws.title = title[:31]
     ws.append([_sanitize_cell(v) for v in headers])
     for cell in ws[1]:
-        cell.font = Font(bold=True)
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="234E70")
+        cell.alignment = Alignment(vertical="center", wrap_text=True)
+    ws.row_dimensions[1].height = 30
     for row in rows:
         ws.append([_sanitize_cell(v) for v in row])
+
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    for index, column in enumerate(ws.iter_cols(), start=1):
+        longest = max((len(str(cell.value)) for cell in column if cell.value is not None), default=0)
+        ws.column_dimensions[get_column_letter(index)].width = max(12, min(45, longest + 3))
 
     stream = io.BytesIO()
     wb.save(stream)
