@@ -1,3 +1,4 @@
+import math
 import sqlite3
 
 from flask import (
@@ -36,8 +37,16 @@ def get_form_data():
     except (ValueError, TypeError):
         raise ValueError("Please enter valid student, subject and marks.")
 
+    if not (1 <= student_id <= 2**63 - 1 and 1 <= subject_id <= 2**63 - 1):
+        raise ValueError("Please select a valid student and subject.")
+
     if not exam_name:
         raise ValueError("Exam name is required.")
+    if len(exam_name) > 150:
+        raise ValueError("Exam name must be at most 150 characters.")
+
+    if not math.isfinite(marks_obtained) or not math.isfinite(max_marks):
+        raise ValueError("Marks must be finite numbers.")
 
     if marks_obtained < 0 or max_marks <= 0:
         raise ValueError(
