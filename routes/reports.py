@@ -36,7 +36,7 @@ def _sanitize_cell(value):
 def _build_csv_response(filename, headers, rows):
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(headers)
+    writer.writerow([_sanitize_cell(v) for v in headers])
     for row in rows:
         writer.writerow([_sanitize_cell(v) for v in row])
 
@@ -53,7 +53,7 @@ def _build_xlsx_response(filename, title, headers, rows):
     wb = Workbook()
     ws = wb.active
     ws.title = title[:31]
-    ws.append(headers)
+    ws.append([_sanitize_cell(v) for v in headers])
     for cell in ws[1]:
         cell.font = Font(bold=True)
     for row in rows:
