@@ -6,6 +6,7 @@ from flask import (
     request, url_for
 )
 
+from analytics.date_ranges import attendance_date_conditions
 from auth_utils import (
     ROLE_ADMIN, ROLE_TEACHER,
     can_teacher_access_class, can_teacher_access_student,
@@ -37,6 +38,18 @@ def list_attendance():
     class_filter = request.args.get("class_name", "").strip()
     date_filter = request.args.get("attendance_date", "").strip()
     status_filter = request.args.get("status", "").strip()
+    start_date = request.args.get("start_date", "").strip()
+    end_date = request.args.get("end_date", "").strip()
+    try:
+        period_clauses, period_params = attendance_date_conditions(start_date, end_date)
+        if date_filter:
+            exact_clauses, exact_params = attendance_date_conditions(date_filter, date_filter)
+            period_clauses.extend(exact_clauses)
+            period_params.extend(exact_params)
+    except ValueError as error:
+        abort(400, description=str(error))
+    if status_filter and status_filter not in VALID_STATUSES:
+        abort(400, description="Invalid attendance status.")
     user = g.user
 
     connection = get_db()
@@ -58,6 +71,8 @@ def list_attendance():
                     search=search,
                     class_filter=class_filter,
                     date_filter=date_filter,
+                    start_date=start_date,
+                    end_date=end_date,
                     status_filter=status_filter,
                     class_options=[],
                     teacher_unassigned=True,
@@ -82,9 +97,9 @@ def list_attendance():
             summary_where.append("students.class_name = ? COLLATE NOCASE")
             summary_params.append(class_filter)
 
-        if date_filter and _is_valid_date(date_filter):
-            where.append("attendance.attendance_date = ?")
-            params.append(date_filter)
+        where.extend(period_clauses)
+        params.extend(period_params)
+        summary_join = "".join(" AND " + clause for clause in period_clauses)
 
         if status_filter in VALID_STATUSES:
             where.append("attendance.status = ?")
@@ -118,11 +133,11 @@ def list_attendance():
                 SUM(CASE WHEN attendance.status = 'Absent' THEN 1 ELSE 0 END) AS absent_days,
                 SUM(CASE WHEN attendance.status = 'Late' THEN 1 ELSE 0 END) AS late_days
             FROM students
-            LEFT JOIN attendance ON attendance.student_id = students.id
+            LEFT JOIN attendance ON attendance.student_id = students.id {summary_join}
             WHERE {' AND '.join(summary_where)}
             GROUP BY students.id, students.roll_number, students.name, students.class_name
             ORDER BY students.name COLLATE NOCASE
-        """, summary_params).fetchall()
+        """, [*period_params, *summary_params]).fetchall()
 
         student_summaries = []
         for row in sum_rows:
@@ -149,6 +164,8 @@ def list_attendance():
         search=search,
         class_filter=class_filter,
         date_filter=date_filter,
+        start_date=start_date,
+        end_date=end_date,
         status_filter=status_filter,
         class_options=class_options,
         teacher_unassigned=False,
