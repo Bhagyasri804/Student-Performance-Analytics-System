@@ -787,3 +787,68 @@ if __name__ == "__main__":
                 )
             finally:
                 db.close()
+
+    def test_teacher_backfill_matches_multiple_mixed_case_emails(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "mixed-case-teachers.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    role TEXT NOT NULL
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES
+                    (81, 'Current Teacher A', 'ALPHA@School.edu', 'Teacher'),
+                    (82, 'Current Teacher B', 'beta@SCHOOL.EDU', 'Teacher');
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+
+                INSERT INTO teachers
+                    (id, full_name, email, department)
+                VALUES
+                    (91, 'Old Teacher A', 'alpha@school.EDU', 'Science'),
+                    (92, 'Old Teacher B', 'BETA@school.edu', 'Mathematics');
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                profiles = db.execute("""
+                    SELECT id, user_id, full_name, email, department
+                    FROM teachers
+                    ORDER BY id
+                """).fetchall()
+
+                self.assertEqual(len(profiles), 2)
+
+                self.assertEqual(profiles[0]["id"], 91)
+                self.assertEqual(profiles[0]["user_id"], 81)
+                self.assertEqual(profiles[0]["full_name"], "Current Teacher A")
+                self.assertEqual(profiles[0]["email"], "alpha@school.EDU")
+                self.assertEqual(profiles[0]["department"], "Science")
+
+                self.assertEqual(profiles[1]["id"], 92)
+                self.assertEqual(profiles[1]["user_id"], 82)
+                self.assertEqual(profiles[1]["full_name"], "Current Teacher B")
+                self.assertEqual(profiles[1]["email"], "BETA@school.edu")
+                self.assertEqual(profiles[1]["department"], "Mathematics")
+            finally:
+                db.close()
