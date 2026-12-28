@@ -67,6 +67,9 @@ def _build_xlsx_response(filename, title, headers, rows):
     for row in rows:
         ws.append([_sanitize_cell(v) for v in row])
 
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
     stream = io.BytesIO()
     wb.save(stream)
     stream.seek(0)
