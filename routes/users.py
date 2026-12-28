@@ -27,6 +27,9 @@ def list_users():
             where.append("users.role = ?")
             params.append(role_filter)
 
+        total = connection.execute(f"SELECT COUNT(*) FROM users WHERE {' AND '.join(where)}", params).fetchone()[0]
+        page = make_page(total, request.args.get("page"), request.args.get("page_size"))
+
         # Never select password_hash!
         users = connection.execute(f"""
             SELECT
@@ -45,8 +48,9 @@ def list_users():
             LEFT JOIN students ON students.id = users.student_id
             LEFT JOIN teachers ON teachers.user_id = users.id
             WHERE {' AND '.join(where)}
-            ORDER BY users.role, users.full_name COLLATE NOCASE
-        """, params).fetchall()
+            ORDER BY users.role, users.full_name COLLATE NOCASE, users.id
+            LIMIT ? OFFSET ?
+        """, [*params, page.size, page.offset]).fetchall()
     finally:
         connection.close()
 
@@ -55,6 +59,8 @@ def list_users():
         users=users,
         search=search,
         role_filter=role_filter,
+        page=page,
+        page_sizes=PAGE_SIZES,
     )
 
 
