@@ -124,3 +124,65 @@ if __name__ == "__main__":
                 first.close()
                 second.close()
 
+    def test_legacy_teacher_profiles_are_linked_or_created(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "legacy-teachers.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    role TEXT NOT NULL
+                );
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES
+                    (1, 'Updated Teacher', 'teacher1@school.edu', 'Teacher'),
+                    (2, 'New Teacher', 'teacher2@school.edu', 'Teacher');
+
+                INSERT INTO teachers
+                    (id, full_name, email)
+                VALUES
+                    (10, 'Old Teacher', 'TEACHER1@school.edu');
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                linked = db.execute(
+                    "SELECT user_id, full_name FROM teachers WHERE id = 10"
+                ).fetchone()
+                self.assertEqual(linked["user_id"], 1)
+                self.assertEqual(linked["full_name"], "Updated Teacher")
+
+                created = db.execute(
+                    "SELECT user_id, full_name, email FROM teachers "
+                    "WHERE user_id = 2"
+                ).fetchone()
+                self.assertIsNotNone(created)
+                self.assertEqual(created["full_name"], "New Teacher")
+                self.assertEqual(created["email"], "teacher2@school.edu")
+
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM teachers").fetchone()[0],
+                    2
+                )
+            finally:
+                db.close()
+
