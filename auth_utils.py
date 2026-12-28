@@ -1,6 +1,6 @@
 import secrets
 from functools import wraps
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 
 from flask import (
     abort, current_app, flash, g, redirect, request, session, url_for
@@ -100,15 +100,25 @@ def logout_user():
 
 
 def is_safe_redirect_url(target):
-    if not target:
+    if not isinstance(target, str) or not target or len(target) > 2048:
         return False
-    parsed = urlparse(target)
+    if any(ord(char) < 32 or ord(char) == 127 for char in target):
+        return False
+    try:
+        parsed = urlparse(target)
+    except ValueError:
+        return False
+    decoded_path = unquote(parsed.path)
     return (
         parsed.scheme == ""
         and parsed.netloc == ""
         and target.startswith("/")
         and not target.startswith("//")
+        and decoded_path.startswith("/")
+        and not decoded_path.startswith("//")
         and "\\" not in target
+        and "\\" not in decoded_path
+        and not any(ord(char) < 32 or ord(char) == 127 for char in decoded_path)
     )
 
 
