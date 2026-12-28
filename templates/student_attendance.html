@@ -17,6 +17,8 @@
     <div class="col"><div class="card shadow-sm p-3 text-center"><div class="small text-secondary">Percentage</div><div class="fs-4 fw-bold text-primary">{{ "%.2f"|format(dashboard.attendance_summary.percentage) ~ '%' if dashboard.attendance_summary.percentage is not none else 'N/A' }}</div></div></div>
 </div>
 
+{% include "_monthly_attendance.html" %}
+
 <div class="card shadow-sm p-4">
     <h3 class="h5 fw-bold mb-3">Attendance History</h3>
     <form method="get" class="row g-2 mb-3">

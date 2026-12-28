@@ -1,0 +1,14 @@
+<div class="card shadow-sm p-4 mb-4 print-section-card">
+    <h3 class="h5 fw-bold mb-3">Monthly Attendance</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Month</th><th>Recorded days</th><th>Present</th><th>Absent</th><th>Late</th><th>Present rate</th></tr></thead>
+            <tbody>
+                {% for month_row in monthly_attendance %}
+                <tr><td>{{ month_row.month }}</td><td>{{ month_row.total }}</td><td>{{ month_row.Present }}</td>
+                    <td>{{ month_row.Absent }}</td><td>{{ month_row.Late }}</td><td>{{ month_row.percentage|format_percentage }}</td></tr>
+                {% else %}<tr><td colspan="6" class="text-center text-secondary">No recorded attendance months.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
