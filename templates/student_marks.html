@@ -44,6 +44,11 @@
         </div>
     </form>
 
+    <div class="d-flex gap-2 justify-content-end mb-2">
+        {% for fmt, label in [('csv', 'CSV'), ('xlsx', 'Excel')] %}
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.export_report', report_type='marks', fmt=fmt, subject_id=subject_filter, exam_name=exam_filter, result=result_filter) }}">Export {{ label }}</a>
+        {% endfor %}
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
