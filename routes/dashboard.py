@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, current_app, g, render_template, request
 
 from analytics.admin_analytics import get_admin_dashboard_data
+from analytics.attendance_filters import filter_attendance, VALID_ATTENDANCE_STATUSES
 from analytics.grading import (
     ALLOWED_SUBJECT_SORTS, SUBJECT_SORT_OPTIONS, sort_subject_performance,
 )
@@ -132,7 +133,14 @@ def student_marks():
 @roles_required(ROLE_STUDENT)
 def student_attendance():
     data = _get_student_data_or_403()
-    return render_template("student_attendance.html", dashboard=data)
+    month = request.args.get("month", "").strip()
+    status = request.args.get("status", "").strip()
+    try:
+        records = filter_attendance(data["attendance_records"], month, status)
+    except ValueError as error:
+        abort(400, description=str(error))
+    return render_template("student_attendance.html", dashboard=data, records=records,
+                           month=month, status=status, statuses=VALID_ATTENDANCE_STATUSES)
 
 
 @dashboard_bp.route("/student/performance")
