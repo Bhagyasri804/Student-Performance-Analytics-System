@@ -4,6 +4,8 @@ from flask import (
 
 from auth_utils import ROLE_ADMIN, roles_required
 from database import get_connection
+from search_utils import contains_pattern
+from pagination import make_page, PAGE_SIZES
 
 users_bp = Blueprint("users", __name__, url_prefix="/users")
 
@@ -17,13 +19,16 @@ def list_users():
     connection = get_connection(current_app.config["DATABASE"])
     try:
         where = [
-            "(users.full_name LIKE ? OR users.username LIKE ? OR users.email LIKE ?)"
+            "(users.full_name LIKE ? ESCAPE '\\' OR users.username LIKE ? ESCAPE '\\' OR users.email LIKE ? ESCAPE '\\')"
         ]
-        params = [f"%{search}%"] * 3
+        params = [contains_pattern(search)] * 3
 
         if role_filter in ("Admin", "Teacher", "Student"):
             where.append("users.role = ?")
             params.append(role_filter)
+
+        total = connection.execute(f"SELECT COUNT(*) FROM users WHERE {' AND '.join(where)}", params).fetchone()[0]
+        page = make_page(total, request.args.get("page"), request.args.get("page_size"))
 
         # Never select password_hash!
         users = connection.execute(f"""
@@ -43,8 +48,9 @@ def list_users():
             LEFT JOIN students ON students.id = users.student_id
             LEFT JOIN teachers ON teachers.user_id = users.id
             WHERE {' AND '.join(where)}
-            ORDER BY users.role, users.full_name COLLATE NOCASE
-        """, params).fetchall()
+            ORDER BY users.role, users.full_name COLLATE NOCASE, users.id
+            LIMIT ? OFFSET ?
+        """, [*params, page.size, page.offset]).fetchall()
     finally:
         connection.close()
 
@@ -53,6 +59,8 @@ def list_users():
         users=users,
         search=search,
         role_filter=role_filter,
+        page=page,
+        page_sizes=PAGE_SIZES,
     )
 
 
