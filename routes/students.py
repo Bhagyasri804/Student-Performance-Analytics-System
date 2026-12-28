@@ -6,6 +6,7 @@ from flask import (
 )
 
 from analytics.admin_analytics import get_student_detail_analytics
+from analytics.monthly_attendance import summarize_months
 from auth_utils import (
     ROLE_ADMIN, ROLE_TEACHER, can_teacher_access_student,
     get_teacher_scope, roles_required
@@ -273,7 +274,8 @@ def student_detail(student_id):
         flash("Student not found.", "error")
         return redirect(url_for("students.list_students"))
 
-    return render_template("student_detail.html", detail=detail)
+    return render_template("student_detail.html", detail=detail,
+                           monthly_attendance=summarize_months(detail["attendance_records"]))
 
 
 @students_bp.route("/add", methods=["GET", "POST"])
