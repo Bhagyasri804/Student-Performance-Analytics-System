@@ -19,6 +19,7 @@ from auth_utils import (
     roles_required,
 )
 from database import get_connection
+from search_utils import contains_pattern
 
 marks_bp = Blueprint("marks", __name__, url_prefix="/marks")
 
@@ -114,13 +115,13 @@ def list_marks():
 
     try:
         where = [
-            """(students.name LIKE ?
-                OR students.roll_number LIKE ?
-                OR subjects.subject_name LIKE ?
-                OR subjects.subject_code LIKE ?
-                OR marks.exam_name LIKE ?)"""
+            """(students.name LIKE ? ESCAPE '\\'
+                OR students.roll_number LIKE ? ESCAPE '\\'
+                OR subjects.subject_name LIKE ? ESCAPE '\\'
+                OR subjects.subject_code LIKE ? ESCAPE '\\'
+                OR marks.exam_name LIKE ? ESCAPE '\\')"""
         ]
-        params = [f"%{search}%"] * 5
+        params = [contains_pattern(search)] * 5
 
         if user["role"] == ROLE_TEACHER:
             scope = get_teacher_scope(connection, user)
