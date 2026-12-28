@@ -413,3 +413,54 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_partial_legacy_user_schema_preserves_existing_columns(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "partial-legacy-users.db"
+            legacy = sqlite3.connect(path)
+            legacy.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    email TEXT,
+                    role TEXT
+                )
+            """)
+            legacy.execute("""
+                INSERT INTO users (id, email, role)
+                VALUES (15, 'partial@school.edu', 'Student')
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                columns = {
+                    row["name"]
+                    for row in db.execute("PRAGMA table_info(users)")
+                }
+                self.assertTrue({
+                    "id", "email", "role", "full_name",
+                    "username", "password_hash", "student_id",
+                    "created_at"
+                }.issubset(columns))
+
+                user = db.execute(
+                    "SELECT * FROM users WHERE id = 15"
+                ).fetchone()
+
+                self.assertEqual(user["email"], "partial@school.edu")
+                self.assertEqual(user["role"], "Student")
+                self.assertEqual(user["full_name"], "")
+                self.assertEqual(user["password_hash"], "")
+                self.assertIsNone(user["username"])
+                self.assertIsNone(user["student_id"])
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+                    1
+                )
+            finally:
+                db.close()
+
