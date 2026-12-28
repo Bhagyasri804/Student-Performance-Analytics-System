@@ -462,6 +462,15 @@ def _query_report_data(
             where.append("students.class_name = ? COLLATE NOCASE")
             params.append(class_filter)
 
+        where.extend(attendance_clauses)
+        params.extend(attendance_params)
+        if attendance_status:
+            where.append("attendance.status = ?")
+            params.append(attendance_status)
+        if attendance_search:
+            where.append("(students.name LIKE ? ESCAPE '\\' OR students.roll_number LIKE ? ESCAPE '\\')")
+            params.extend([contains_pattern(attendance_search)] * 2)
+
         where_sql = ("WHERE " + " AND ".join(where)) if where else ""
         sql_rows = connection.execute(f"""
             SELECT
