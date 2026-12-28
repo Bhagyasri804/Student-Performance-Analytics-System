@@ -4,6 +4,7 @@ from analytics.admin_analytics import get_admin_dashboard_data
 from analytics.attendance_filters import filter_attendance, VALID_ATTENDANCE_STATUSES
 from analytics.monthly_attendance import summarize_months
 from analytics.mark_filters import ALLOWED_RESULTS, RESULT_OPTIONS, filter_marks
+from analytics.mark_sorting import sort_marks, parse_subject_id, MARK_SORT_OPTIONS, MARK_SORT_KEYS
 from analytics.grading import (
     ALLOWED_SUBJECT_SORTS, SUBJECT_SORT_OPTIONS, sort_subject_performance,
 )
@@ -108,16 +109,19 @@ def student_marks():
     subject_filter = request.args.get("subject_id", "").strip()
     exam_filter = request.args.get("exam_name", "").strip()
     result_filter = request.args.get("result", "")
+    sort = request.args.get("sort", "")
+    if sort not in MARK_SORT_KEYS:
+        sort = ""
+    try:
+        subject_id = parse_subject_id(subject_filter)
+    except ValueError as error:
+        abort(400, description=str(error))
     if result_filter and result_filter not in ALLOWED_RESULTS:
         abort(400, description="Invalid result filter.")
 
     marks = data["marks"]
-    if subject_filter:
-        try:
-            sid = int(subject_filter)
-            marks = [m for m in marks if m["subject_id"] == sid]
-        except ValueError:
-            pass
+    if subject_id is not None:
+        marks = [m for m in marks if m["subject_id"] == subject_id]
     if exam_filter:
         marks = [
             m for m in marks
@@ -127,7 +131,9 @@ def student_marks():
     return render_template(
         "student_marks.html",
         dashboard=data,
-        marks=filter_marks(marks, result_filter),
+        marks=sort_marks(filter_marks(marks, result_filter), sort),
+        sort=sort,
+        sort_options=MARK_SORT_OPTIONS,
         result_filter=result_filter,
         result_options=RESULT_OPTIONS,
         subject_filter=subject_filter,
