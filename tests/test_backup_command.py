@@ -15,3 +15,14 @@ class BackupCommandTests(SeededRouteCase):
             copied.close()
         duplicate=runner.invoke(args=["backup-db",str(target)])
         self.assertNotEqual(duplicate.exit_code,0)
+
+    def test_cli_reports_missing_backup_directory(self):
+        target = Path(self.directory.name) / "missing" / "backup.sqlite"
+        runner = self.app.test_cli_runner()
+
+        result = runner.invoke(args=["backup-db", str(target)])
+
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn("Backup directory does not exist.", result.output)
+        self.assertFalse(target.exists())
+
