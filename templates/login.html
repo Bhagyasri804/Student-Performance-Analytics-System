@@ -26,7 +26,7 @@
                     <label for="identifier" class="form-label">Username or Email *</label>
                     <input type="text"
                            id="identifier"
-                           name="identifier"
+                           name="identifier" maxlength="150"
                            class="form-control {{ 'is-invalid' if errors.get('identifier') else '' }}"
                            value="{{ identifier }}"
                            placeholder="Enter username or email"
@@ -42,7 +42,7 @@
                     <div class="input-group has-validation">
                         <input type="password"
                                id="password"
-                               name="password"
+                               name="password" maxlength="128"
                                class="form-control {{ 'is-invalid' if errors.get('password') else '' }}"
                                placeholder="Enter password"
                                autocomplete="current-password"
