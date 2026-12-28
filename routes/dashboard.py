@@ -2,6 +2,7 @@ from flask import Blueprint, abort, current_app, g, render_template, request
 
 from analytics.admin_analytics import get_admin_dashboard_data
 from analytics.attendance_filters import filter_attendance, VALID_ATTENDANCE_STATUSES
+from analytics.monthly_attendance import summarize_months
 from analytics.mark_filters import ALLOWED_RESULTS, RESULT_OPTIONS, filter_marks
 from analytics.grading import (
     ALLOWED_SUBJECT_SORTS, SUBJECT_SORT_OPTIONS, sort_subject_performance,
@@ -146,7 +147,8 @@ def student_attendance():
     except ValueError as error:
         abort(400, description=str(error))
     return render_template("student_attendance.html", dashboard=data, records=records,
-                           month=month, status=status, statuses=VALID_ATTENDANCE_STATUSES)
+                           month=month, status=status, statuses=VALID_ATTENDANCE_STATUSES,
+                           monthly_attendance=summarize_months(data["attendance_records"]))
 
 
 @dashboard_bp.route("/student/performance")
