@@ -1,3 +1,5 @@
+import math
+
 PASS_THRESHOLD = 40.0
 ATTENTION_THRESHOLD = 50.0
 
@@ -15,17 +17,21 @@ GRADE_BANDS = (
 def calculate_percentage(marks_obtained, max_marks):
     if max_marks is None or max_marks <= 0 or marks_obtained is None:
         return None
-    return round(marks_obtained * 100.0 / max_marks, 2)
+    if not math.isfinite(marks_obtained) or not math.isfinite(max_marks):
+        return None
+    if not 0 <= marks_obtained <= max_marks:
+        return None
+    return round((marks_obtained / max_marks) * 100.0, 2)
 
 
 def format_percentage(percentage):
-    if percentage is None:
+    if percentage is None or not math.isfinite(percentage) or not 0 <= percentage <= 100:
         return "—"
     return f"{percentage:.2f}%"
 
 
 def calculate_grade(percentage):
-    if percentage is None:
+    if percentage is None or not math.isfinite(percentage) or not 0 <= percentage <= 100:
         return "N/A"
     for grade, min_score, _label in GRADE_BANDS:
         if min_score is None or percentage >= min_score:
