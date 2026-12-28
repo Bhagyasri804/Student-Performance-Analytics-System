@@ -12,6 +12,7 @@ from auth_utils import (
 from database import get_connection
 from search_utils import contains_pattern
 from teacher_directory import attach_assignments, assignment_status, ASSIGNMENT_OPTIONS
+from teacher_assignments import validated_subject_ids
 from routes.auth import (
     DIGIT_PATTERN, EMAIL_PATTERN, LOWERCASE_PATTERN,
     SPECIAL_CHAR_PATTERN, UPPERCASE_PATTERN, USERNAME_PATTERN,
@@ -334,17 +335,11 @@ def manage_assignments(teacher_id):
 
             elif action == "save_subjects":
                 raw_ids = request.form.getlist("subject_ids")
-                valid_ids = set()
-                for raw in raw_ids:
-                    try:
-                        sid = int(raw)
-                        exists = connection.execute(
-                            "SELECT id FROM subjects WHERE id = ?", (sid,)
-                        ).fetchone()
-                        if exists:
-                            valid_ids.add(sid)
-                    except ValueError:
-                        continue
+                try:
+                    valid_ids = validated_subject_ids(connection, raw_ids)
+                except ValueError as error:
+                    flash(str(error), "error")
+                    return redirect(url_for("teachers.manage_assignments", teacher_id=teacher_id))
 
                 connection.execute(
                     "DELETE FROM teacher_subject_assignments WHERE teacher_id = ?",
