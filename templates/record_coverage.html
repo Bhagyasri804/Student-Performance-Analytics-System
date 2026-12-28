@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Academic Record Coverage{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div><h2 class="fw-bold mb-1">Academic Record Coverage</h2>
+        <p class="text-secondary mb-0">Students with at least one saved record in the authorized data.</p></div>
+    <a href="{{ url_for('analytics.overview') }}" class="btn btn-outline-secondary">Analytics Overview</a>
+</div>
+{% if current_user.role == 'Teacher' %}
+<p class="alert alert-info">Marks coverage includes only your assigned subjects. Attendance coverage includes your assigned classes.</p>
+{% endif %}
+<div class="card shadow-sm p-4">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Class</th><th>Students</th><th>With marks</th><th>Without marks</th><th>With attendance</th><th>Without attendance</th><th>Both recorded</th></tr></thead>
+            <tbody>
+                {% for row in rows %}
+                <tr><td><a href="{{ url_for('students.list_students', class_name=row.class_name) }}">{{ row.class_name }}</a></td>
+                    <td>{{ row.student_count }}</td><td>{{ row.with_marks }}</td><td>{{ row.without_marks }}</td>
+                    <td>{{ row.with_attendance }}</td><td>{{ row.without_attendance }}</td>
+                    <td><div class="progress" role="progressbar" aria-label="Students with both records" aria-valuenow="{{ row.complete_rate }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{ row.complete_rate }}%"></div>
+                    </div><span class="small">{{ row.with_both }} of {{ row.student_count }} ({{ row.complete_rate|format_percentage }})</span></td>
+                </tr>
+                {% else %}<tr><td colspan="7" class="text-center text-secondary">No authorized classes with students are available.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="text-secondary small mb-0">Coverage reflects recorded data only. It does not measure attendance compliance or completion of a syllabus.</p>
+</div>
+{% endblock %}
