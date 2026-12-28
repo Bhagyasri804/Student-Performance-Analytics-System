@@ -19,6 +19,24 @@
 </div>
 
 <div class="card shadow-sm p-4">
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <label for="subject-search" class="form-label">Subject name or code</label>
+            <input id="subject-search" name="search" type="search" maxlength="150" class="form-control" value="{{ search }}">
+        </div>
+        <div class="col-md-4">
+            <label for="subject-sort" class="form-label">Sort by</label>
+            <select id="subject-sort" name="sort" class="form-select">
+                <option value="">Default order</option>
+                {% for key, label in sort_options %}<option value="{{ key }}" {{ 'selected' if sort == key else '' }}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end gap-2">
+            <button class="btn btn-primary">Apply</button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('analytics.subject_performance') }}">Clear</a>
+        </div>
+    </form>
+    <p class="small text-secondary">{{ subjects|length }} matching subject(s)</p>
     {% if subjects %}
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -60,7 +78,7 @@
     </div>
     {% else %}
     <div class="alert alert-info mb-0">
-        No subjects are available for analysis.
+        No subjects match the current selection.
     </div>
     {% endif %}
     {% include "_grade_legend.html" %}

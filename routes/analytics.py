@@ -1,10 +1,11 @@
-from flask import Blueprint, render_template, current_app, g, abort
+from flask import Blueprint, render_template, current_app, g, abort, request
 
 from analytics.admin_analytics import (
     get_admin_dashboard_data,
     get_attendance_vs_marks,
 )
-from analytics.grading import calculate_grade, grade_badge_class
+from analytics.grading import calculate_grade, grade_badge_class, SUBJECT_SORT_OPTIONS, ALLOWED_SUBJECT_SORTS
+from analytics.subject_filters import filter_subjects
 from analytics.subject_analysis import get_subject_analysis
 from analytics.teacher_analytics import get_teacher_dashboard_data
 from auth_utils import (
@@ -80,6 +81,15 @@ def overview():
 @analytics_bp.route("/subjects")
 @roles_required(ROLE_ADMIN, ROLE_TEACHER, ROLE_STUDENT)
 def subject_performance():
+    search = request.args.get("search", "").strip()[:150]
+    sort = request.args.get("sort", "")
+    if sort not in ALLOWED_SUBJECT_SORTS:
+        sort = ""
+
+    def render_subjects(subjects, personal=False):
+        return render_template("subject_analysis.html", subjects=filter_subjects(subjects, search, sort),
+                               personal=personal, search=search, sort=sort, sort_options=SUBJECT_SORT_OPTIONS)
+
     user = g.user
     db_path = current_app.config["DATABASE"]
 
@@ -99,13 +109,13 @@ def subject_performance():
         subjects = _decorate_subjects(
             data["subject_performance"] if data else []
         )
-        return render_template("subject_analysis.html", subjects=subjects)
+        return render_subjects(subjects)
 
     if user["role"] == ROLE_STUDENT:
         if not user["student_id"]:
             abort(403, description="No student record is linked to this account.")
         subjects = _decorate_subjects(get_subject_analysis(db_path, user["student_id"]))
-        return render_template("subject_analysis.html", subjects=subjects, personal=True)
+        return render_subjects(subjects, personal=True)
 
     subjects = _decorate_subjects(get_subject_analysis(db_path))
-    return render_template("subject_analysis.html", subjects=subjects)
+    return render_subjects(subjects)
