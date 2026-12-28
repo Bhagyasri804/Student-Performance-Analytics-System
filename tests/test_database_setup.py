@@ -79,3 +79,48 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_connection_returns_named_rows_and_enforces_foreign_keys(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "connection.db"
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                row = db.execute(
+                    "SELECT 'Mahii' AS student_name"
+                ).fetchone()
+
+                self.assertEqual(row["student_name"], "Mahii")
+                self.assertEqual(db.execute(
+                    "PRAGMA foreign_keys"
+                ).fetchone()[0], 1)
+
+                with self.assertRaises(Exception):
+                    db.execute("""
+                        INSERT INTO marks
+                        (student_id, subject_id, exam_name,
+                         marks_obtained, max_marks)
+                        VALUES (999, 999, 'Test', 50, 100)
+                    """)
+            finally:
+                db.close()
+
+    def test_connection_factory_returns_independent_connections(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "independent.db"
+            init_db(path)
+
+            first = get_connection(path)
+            second = get_connection(path)
+            try:
+                self.assertIsNot(first, second)
+                self.assertEqual(
+                    first.execute("PRAGMA foreign_keys").fetchone()[0], 1
+                )
+                self.assertEqual(
+                    second.execute("PRAGMA foreign_keys").fetchone()[0], 1
+                )
+            finally:
+                first.close()
+                second.close()
+
