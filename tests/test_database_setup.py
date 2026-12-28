@@ -305,3 +305,60 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_legacy_users_allow_multiple_null_identity_values(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "legacy-null-users.db"
+            legacy = sqlite3.connect(path)
+            legacy.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    role TEXT
+                )
+            """)
+            legacy.executemany("""
+                INSERT INTO users (id, full_name, role)
+                VALUES (?, ?, ?)
+            """, [
+                (1, "Legacy One", "Admin"),
+                (2, "Legacy Two", "Admin"),
+            ])
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                rows = db.execute("""
+                    SELECT id, email, username, student_id
+                    FROM users ORDER BY id
+                """).fetchall()
+
+                self.assertEqual(len(rows), 2)
+                for row in rows:
+                    self.assertIsNone(row["email"])
+                    self.assertIsNone(row["username"])
+                    self.assertIsNone(row["student_id"])
+
+                db.execute("""
+                    INSERT INTO users
+                    (full_name, email, username, password_hash, role)
+                    VALUES ('Third Admin', NULL, NULL, 'hash', 'Admin')
+                """)
+                db.execute("""
+                    INSERT INTO users
+                    (full_name, email, username, password_hash, role)
+                    VALUES ('Fourth Admin', NULL, NULL, 'hash', 'Admin')
+                """)
+                db.commit()
+
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+                    4
+                )
+            finally:
+                db.close()
+
