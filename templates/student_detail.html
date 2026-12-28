@@ -26,7 +26,14 @@
 </div>
 
 <div class="card shadow-sm p-4 mb-4 print-section-card">
-    <h3 class="h5 fw-bold mb-3">Marks Records</h3>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h3 class="h5 fw-bold mb-0">Marks Records</h3>
+        <div class="d-flex gap-2 no-print">
+            {% for fmt, label in [('csv','CSV'),('xlsx','Excel')] %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.export_report', report_type='marks', fmt=fmt, student_id=detail.student.id) }}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light"><tr><th>Subject</th><th>Exam</th><th>Obtained</th><th>Max</th><th>Percentage</th><th>Grade</th></tr></thead>
@@ -53,7 +60,14 @@
 </div>
 
 <div class="card shadow-sm p-4 print-section-card">
-    <h3 class="h5 fw-bold mb-3">Attendance History</h3>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h3 class="h5 fw-bold mb-0">Attendance History</h3>
+        <div class="d-flex gap-2 no-print">
+            {% for fmt, label in [('csv','CSV'),('xlsx','Excel')] %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.export_report', report_type='attendance', fmt=fmt, student_id=detail.student.id) }}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light"><tr><th>Date</th><th>Status</th></tr></thead>
