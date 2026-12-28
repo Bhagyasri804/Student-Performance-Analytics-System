@@ -17,7 +17,7 @@ from analytics.attendance_filters import VALID_ATTENDANCE_STATUSES
 from search_utils import contains_pattern
 from auth_utils import (
     ROLE_ADMIN, ROLE_STUDENT, ROLE_TEACHER,
-    can_teacher_access_class, can_teacher_access_subject,
+    can_teacher_access_class, can_teacher_access_subject, can_teacher_access_student,
     get_teacher_scope, roles_required
 )
 from database import get_connection
@@ -149,6 +149,20 @@ def export_report(report_type, fmt):
         except ValueError:
             abort(400, description="Invalid subject filter.")
 
+    student_filter = None
+    raw_student = request.args.get("student_id", "").strip()
+    if raw_student:
+        if report_type not in ("students", "marks", "attendance"):
+            abort(400, description="Student filtering is unavailable for this report.")
+        try:
+            student_filter = int(raw_student)
+            if not 1 <= student_filter <= 2**63 - 1:
+                raise ValueError
+        except ValueError:
+            abort(400, description="Invalid student filter.")
+        if user["role"] == ROLE_STUDENT and user["student_id"] != student_filter:
+            abort(403, description="You may only export your own records.")
+
     marks_filters = {}
     if report_type == "marks":
         result = request.args.get("result", "")
@@ -197,6 +211,11 @@ def export_report(report_type, fmt):
             teacher_classes = scope["classes"]
             teacher_subject_ids = scope["subject_ids"]
 
+            if student_filter is not None and (
+                teacher is None or not can_teacher_access_student(connection, teacher["id"], student_filter)
+            ):
+                abort(403, description="You are not authorized for this student.")
+
             if class_filter and (
                 teacher is None
                 or not can_teacher_access_class(
@@ -218,6 +237,7 @@ def export_report(report_type, fmt):
             user,
             class_filter=class_filter,
             subject_filter=subject_filter,
+            student_filter=student_filter,
             teacher_classes=teacher_classes,
             teacher_subject_ids=teacher_subject_ids,
             **attendance_filters,
@@ -241,6 +261,7 @@ def _query_report_data(
     user,
     class_filter="",
     subject_filter=None,
+    student_filter=None,
     teacher_classes=None,
     teacher_subject_ids=None,
     attendance_clauses=(),
