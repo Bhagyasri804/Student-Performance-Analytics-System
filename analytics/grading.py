@@ -25,13 +25,13 @@ def calculate_percentage(marks_obtained, max_marks):
 
 
 def format_percentage(percentage):
-    if percentage is None:
+    if percentage is None or not math.isfinite(percentage) or not 0 <= percentage <= 100:
         return "—"
     return f"{percentage:.2f}%"
 
 
 def calculate_grade(percentage):
-    if percentage is None:
+    if percentage is None or not math.isfinite(percentage) or not 0 <= percentage <= 100:
         return "N/A"
     for grade, min_score, _label in GRADE_BANDS:
         if min_score is None or percentage >= min_score:
