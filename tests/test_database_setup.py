@@ -464,3 +464,69 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_teacher_backfill_preserves_existing_profile_details(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "teacher-profile-details.db"
+            legacy = sqlite3.connect(path)
+            legacy.executescript("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    email TEXT,
+                    role TEXT
+                );
+
+                CREATE TABLE teachers (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER,
+                    employee_id TEXT,
+                    full_name TEXT NOT NULL,
+                    email TEXT,
+                    department TEXT,
+                    created_at TIMESTAMP
+                );
+
+                INSERT INTO users (id, full_name, email, role)
+                VALUES (25, 'Current Teacher Name',
+                        'details@school.edu', 'Teacher');
+
+                INSERT INTO teachers
+                    (id, employee_id, full_name, email,
+                     department, created_at)
+                VALUES
+                    (40, 'EMP-040', 'Old Teacher Name',
+                     'DETAILS@school.edu', 'Mathematics',
+                     '2024-01-15 10:30:00');
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                teacher = db.execute("""
+                    SELECT user_id, employee_id, full_name,
+                           email, department, created_at
+                    FROM teachers WHERE id = 40
+                """).fetchone()
+
+                self.assertEqual(teacher["user_id"], 25)
+                self.assertEqual(teacher["employee_id"], "EMP-040")
+                self.assertEqual(
+                    teacher["full_name"], "Current Teacher Name"
+                )
+                self.assertEqual(teacher["email"], "DETAILS@school.edu")
+                self.assertEqual(teacher["department"], "Mathematics")
+                self.assertEqual(
+                    teacher["created_at"], "2024-01-15 10:30:00"
+                )
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM teachers").fetchone()[0],
+                    1
+                )
+            finally:
+                db.close()
+
