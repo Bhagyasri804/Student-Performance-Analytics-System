@@ -1,7 +1,7 @@
 import sqlite3
 
 import click
-from flask import Flask, g, jsonify, redirect, render_template
+from flask import Flask, g, jsonify, redirect, render_template, request
 from werkzeug.security import generate_password_hash
 
 from analytics.grading import format_percentage, get_grade_legend
@@ -39,6 +39,19 @@ def create_app(test_config=None):
 
     app.before_request(load_current_user)
     app.before_request(protect_csrf)
+
+    @app.after_request
+    def prevent_private_caching(response):
+        if g.get("user") is not None or request.path.startswith("/auth/"):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
 
     @app.context_processor
     def inject_auth_context():

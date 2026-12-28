@@ -44,6 +44,10 @@ def validate_csrf_token():
     )
     if not expected or not submitted:
         return False
+    if not isinstance(expected, str) or not isinstance(submitted, str):
+        return False
+    if not expected.isascii() or not submitted.isascii():
+        return False
     return secrets.compare_digest(expected, submitted)
 
 
