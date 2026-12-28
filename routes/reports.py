@@ -10,6 +10,9 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from analytics.grading import calculate_grade, calculate_percentage
+from analytics.date_ranges import attendance_date_conditions
+from analytics.attendance_filters import VALID_ATTENDANCE_STATUSES
+from search_utils import contains_pattern
 from auth_utils import (
     ROLE_ADMIN, ROLE_STUDENT, ROLE_TEACHER,
     can_teacher_access_class, can_teacher_access_subject,
@@ -133,6 +136,25 @@ def export_report(report_type, fmt):
         except ValueError:
             abort(400, description="Invalid subject filter.")
 
+    attendance_filters = {}
+    if report_type == "attendance":
+        start = request.args.get("start_date", "").strip()
+        end = request.args.get("end_date", "").strip()
+        exact = request.args.get("attendance_date", "").strip()
+        status = request.args.get("status", "")
+        try:
+            clauses, params = attendance_date_conditions(start, end)
+            if exact:
+                extra_clauses, extra_params = attendance_date_conditions(exact, exact)
+                clauses.extend(extra_clauses)
+                params.extend(extra_params)
+        except ValueError as error:
+            abort(400, description=str(error))
+        if status and status not in VALID_ATTENDANCE_STATUSES:
+            abort(400, description="Invalid attendance status.")
+        attendance_filters = {"attendance_clauses": clauses, "attendance_params": params,
+                              "attendance_status": status, "attendance_search": request.args.get("search", "").strip()}
+
     # Strict Student RBAC: only own students/marks/attendance reports allowed!
     if user["role"] == ROLE_STUDENT:
         if report_type in ("subjects", "classes"):
@@ -177,6 +199,7 @@ def export_report(report_type, fmt):
             subject_filter=subject_filter,
             teacher_classes=teacher_classes,
             teacher_subject_ids=teacher_subject_ids,
+            **attendance_filters,
         )
     finally:
         connection.close()
@@ -198,6 +221,10 @@ def _query_report_data(
     subject_filter=None,
     teacher_classes=None,
     teacher_subject_ids=None,
+    attendance_clauses=(),
+    attendance_params=(),
+    attendance_status="",
+    attendance_search="",
 ):
     role = user["role"]
 
@@ -434,6 +461,15 @@ def _query_report_data(
         if class_filter and role != ROLE_STUDENT:
             where.append("students.class_name = ? COLLATE NOCASE")
             params.append(class_filter)
+
+        where.extend(attendance_clauses)
+        params.extend(attendance_params)
+        if attendance_status:
+            where.append("attendance.status = ?")
+            params.append(attendance_status)
+        if attendance_search:
+            where.append("(students.name LIKE ? ESCAPE '\\' OR students.roll_number LIKE ? ESCAPE '\\')")
+            params.extend([contains_pattern(attendance_search)] * 2)
 
         where_sql = ("WHERE " + " AND ".join(where)) if where else ""
         sql_rows = connection.execute(f"""

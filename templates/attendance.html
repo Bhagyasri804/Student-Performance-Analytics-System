@@ -52,7 +52,14 @@
         </div>
     </form>
 
-    <h3 class="h5 fw-bold mb-3">Attendance History</h3>
+    <div class="d-flex justify-content-between flex-wrap align-items-center gap-2 mb-3">
+        <h3 class="h5 fw-bold mb-0">Attendance History</h3>
+        <div class="d-flex gap-2">
+            {% for fmt, label in [('csv', 'CSV'), ('xlsx', 'Excel')] %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports.export_report', report_type='attendance', fmt=fmt, class_name=class_filter, search=search, attendance_date=date_filter, start_date=start_date, end_date=end_date, status=status_filter) }}">Export {{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
