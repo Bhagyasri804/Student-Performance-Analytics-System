@@ -7,6 +7,8 @@ from analytics.grading import (
     mark_highest_marks,
 )
 from analytics.subject_analysis import get_subject_analysis
+from analytics.student_subject_summary import summarize_subject_marks
+from analytics.exam_summary import summarize_exams
 from database import get_connection
 
 
@@ -468,6 +470,8 @@ def get_student_detail_analytics(database_path, student_id, subject_ids=None):
         return {
             "student": dict(student),
             "marks": marks_list,
+            "subject_breakdown": summarize_subject_marks(marks_list),
+            "exam_breakdown": summarize_exams(marks_list),
             "average_percentage": overall_avg,
             "overall_grade": overall_grade,
             "overall_grade_badge": grade_badge_class(overall_grade),
