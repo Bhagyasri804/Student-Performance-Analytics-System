@@ -7,7 +7,7 @@
     <div>
         <h2 class="fw-bold mb-1">Subject-wise Performance Analysis</h2>
         <p class="text-secondary mb-0">
-            Compare student performance across authorized subjects.
+            {{ "Review your recorded subject results." if personal else "Compare student performance across authorized subjects." }}
         </p>
     </div>
     {% if current_user and current_user.role in ('Admin', 'Teacher') %}
@@ -26,7 +26,7 @@
                 <tr>
                     <th>Subject Code</th>
                     <th>Subject</th>
-                    <th>Students</th>
+                    {% if not personal %}<th>Students</th>{% endif %}
                     <th>Exam Entries</th>
                     <th>Average (%)</th>
                     <th>Highest (%)</th>
@@ -39,7 +39,7 @@
                 <tr>
                     <td>{{ subject.subject_code }}</td>
                     <td class="fw-semibold">{{ subject.subject_name }}</td>
-                    <td>{{ subject.student_count }}</td>
+                    {% if not personal %}<td>{{ subject.student_count }}</td>{% endif %}
                     <td>{{ subject.exam_count }}</td>
                     <td>
                         {{ "%.2f"|format(subject.average_percentage) ~ '%' if subject.average_percentage is not none else 'N/A' }}
