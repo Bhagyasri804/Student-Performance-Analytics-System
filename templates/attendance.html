@@ -27,7 +27,8 @@
             </select>
         </div>
         <div class="col-6 col-md-3 col-xl-3">
-            <input type="date" name="attendance_date" class="form-control" value="{{ date_filter }}">
+            <label for="exact-date" class="visually-hidden">Specific date</label>
+            <input id="exact-date" type="date" name="attendance_date" class="form-control" value="{{ date_filter }}">
         </div>
         <div class="col-6 col-md-6 col-xl-2">
             <select name="status" class="form-select">
@@ -37,7 +38,15 @@
                 <option value="Late" {{ 'selected' if status_filter == 'Late' else '' }}>Late</option>
             </select>
         </div>
-        <div class="col-6 col-md-6 col-xl-2 d-flex gap-2">
+        <div class="col-6 col-md-3">
+            <label for="start-date" class="form-label">From date</label>
+            <input id="start-date" type="date" name="start_date" class="form-control" value="{{ start_date }}">
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="end-date" class="form-label">To date</label>
+            <input id="end-date" type="date" name="end_date" class="form-control" value="{{ end_date }}">
+        </div>
+        <div class="col-6 col-md-6 col-xl-2 d-flex align-items-end gap-2">
             <button class="btn btn-primary flex-fill">Filter</button>
             <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-secondary">Clear</a>
         </div>
@@ -82,6 +91,7 @@
 
 <div class="card shadow-sm p-4">
     <h3 class="h5 fw-bold mb-3">Student Attendance Percentages</h3>
+    <p class="small text-secondary">Calculated from all statuses in the selected date period, or all recorded days if no dates are selected.</p>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
