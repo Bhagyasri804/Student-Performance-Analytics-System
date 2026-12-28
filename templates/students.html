@@ -46,6 +46,12 @@
                 <option value="name_desc" {{ 'selected' if sort == 'name_desc' else '' }}>Name: Z–A</option>
             </select>
         </div>
+        <div class="col-6 col-md-3 col-xl-2">
+            <label for="studentPageSize" class="visually-hidden">Page size</label>
+            <select id="studentPageSize" name="page_size" class="form-select" onchange="this.form.submit()">
+                {% for size in page_sizes %}<option value="{{ size }}" {{ 'selected' if size == page.size else '' }}>{{ size }} per page</option>{% endfor %}
+            </select>
+        </div>
         <div class="col-12 col-xl-auto d-flex gap-2">
             <button type="submit" class="btn btn-primary flex-fill flex-xl-grow-0 text-nowrap">Search</button>
             {% if search or class_filter or sort %}
@@ -162,7 +168,15 @@
             </tbody>
         </table>
     </div>
-
+    {% if matching_count %}
+    <nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3" aria-label="Student pages">
+        <span class="small text-secondary">Rows {{ page.first }}–{{ page.last }} of {{ matching_count }} · Page {{ page.number }} of {{ page.pages }}</span>
+        <div class="btn-group">
+            {% if page.previous %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('students.list_students', search=search, class_name=class_filter, sort=sort, page_size=page.size, page=page.previous) }}">Previous</a>{% else %}<button class="btn btn-outline-secondary btn-sm" disabled>Previous</button>{% endif %}
+            {% if page.next %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('students.list_students', search=search, class_name=class_filter, sort=sort, page_size=page.size, page=page.next) }}">Next</a>{% else %}<button class="btn btn-outline-secondary btn-sm" disabled>Next</button>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
 </div>
 {% endblock %}
 

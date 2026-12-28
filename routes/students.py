@@ -12,6 +12,7 @@ from auth_utils import (
 )
 from database import get_connection
 from search_utils import escape_like as _escape_like
+from pagination import make_page, PAGE_SIZES
 
 students_bp = Blueprint("students", __name__, url_prefix="/students")
 
@@ -99,6 +100,7 @@ def _query_students(
     columns="*",
     sort="",
     limit=None,
+    offset=0,
 ):
     where_sql, params, is_empty = _build_student_where(
         search=search,
@@ -111,8 +113,8 @@ def _query_students(
 
     limit_sql = ""
     if limit is not None:
-        limit_sql = "LIMIT ?"
-        params.append(int(limit))
+        limit_sql = "LIMIT ? OFFSET ?"
+        params.extend([int(limit), int(offset)])
 
     order_by_sql = STUDENT_SORT_OPTIONS.get(sort, DEFAULT_STUDENT_ORDER)
 
@@ -151,6 +153,8 @@ def list_students():
                     sort=sort,
                     total_count=0,
                     matching_count=0,
+                    page=make_page(0),
+                    page_sizes=PAGE_SIZES,
                     teacher_unassigned=True,
                 )
             allowed_classes = assigned_classes
@@ -177,6 +181,7 @@ def list_students():
         else:
             matching_count = total_count
 
+        page = make_page(matching_count, request.args.get("page"), request.args.get("page_size"))
         students = _query_students(
             connection,
             search=search,
@@ -184,6 +189,8 @@ def list_students():
             allowed_classes=allowed_classes,
             include_class_search=True,
             sort=sort,
+            limit=page.size,
+            offset=page.offset,
         )
 
     finally:
@@ -198,6 +205,8 @@ def list_students():
         sort=sort,
         total_count=total_count,
         matching_count=matching_count,
+        page=page,
+        page_sizes=PAGE_SIZES,
         teacher_unassigned=False,
     )
 
