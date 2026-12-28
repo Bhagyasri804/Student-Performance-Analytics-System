@@ -183,8 +183,11 @@ def export_report(report_type, fmt):
 
     filename = f"{report_type}_report_{date.today().isoformat()}"
     if fmt == "csv":
-        return _build_csv_response(filename, headers, rows)
-    return _build_xlsx_response(filename, title, headers, rows)
+        response = _build_csv_response(filename, headers, rows)
+    else:
+        response = _build_xlsx_response(filename, title, headers, rows)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _query_report_data(
