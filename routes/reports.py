@@ -25,7 +25,10 @@ VALID_FORMATS = ("csv", "xlsx")
 
 def _sanitize_cell(value):
     """Prevent spreadsheet formula injection on exported string values."""
-    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@"):
+    if isinstance(value, str) and (
+        value.startswith(("\t", "\r", "\n"))
+        or value.lstrip().startswith(("=", "+", "-", "@"))
+    ):
         return "'" + value
     return value
 
