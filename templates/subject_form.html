@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block content %}
+{% set values = form_data if form_data is defined else subject %}
 <div class="row justify-content-center">
     <div class="col-12 col-md-10 col-lg-8 col-xl-7">
         <div class="card shadow-sm p-4">
@@ -15,14 +16,14 @@
         <div class="mb-3">
             <label class="form-label">Subject Code *</label>
             <input type="text" name="subject_code" class="form-control"
-                   value="{{ subject.subject_code if subject else '' }}"
+                   value="{{ values.subject_code if values else '' }}" maxlength="50"
                    required>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Subject Name *</label>
             <input type="text" name="subject_name" class="form-control"
-                   value="{{ subject.subject_name if subject else '' }}"
+                   value="{{ values.subject_name if values else '' }}" maxlength="150"
                    required>
         </div>
 
