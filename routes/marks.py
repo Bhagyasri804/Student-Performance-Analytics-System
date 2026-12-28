@@ -42,6 +42,8 @@ def get_form_data():
 
     if not exam_name:
         raise ValueError("Exam name is required.")
+    if len(exam_name) > 150:
+        raise ValueError("Exam name must be at most 150 characters.")
 
     if not math.isfinite(marks_obtained) or not math.isfinite(max_marks):
         raise ValueError("Marks must be finite numbers.")
