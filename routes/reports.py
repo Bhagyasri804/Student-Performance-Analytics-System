@@ -542,6 +542,17 @@ def _query_report_data(
         where.append("marks.subject_id = ?")
         params.append(subject_filter)
 
+    if exam_filter:
+        where.append("marks.exam_name = ? COLLATE NOCASE")
+        params.append(exam_filter)
+    if marks_search:
+        where.append("""(students.name LIKE ? ESCAPE '\\'
+            OR students.roll_number LIKE ? ESCAPE '\\'
+            OR subjects.subject_name LIKE ? ESCAPE '\\'
+            OR subjects.subject_code LIKE ? ESCAPE '\\'
+            OR marks.exam_name LIKE ? ESCAPE '\\')""")
+        params.extend([contains_pattern(marks_search)] * 5)
+
     where_sql = ("WHERE " + " AND ".join(where)) if where else ""
     sql_rows = connection.execute(f"""
         SELECT
@@ -565,6 +576,8 @@ def _query_report_data(
     rows = []
     for r in sql_rows:
         pct = calculate_percentage(r["marks_obtained"], r["max_marks"])
+        if not matches_result(pct, marks_result):
+            continue
         rows.append([
             r["roll_number"],
             r["name"],
