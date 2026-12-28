@@ -265,3 +265,43 @@ if __name__ == "__main__":
             finally:
                 db.close()
 
+    def test_legacy_user_data_is_preserved_during_column_migration(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "legacy-user-data.db"
+            legacy = sqlite3.connect(path)
+            legacy.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    full_name TEXT,
+                    email TEXT,
+                    role TEXT
+                )
+            """)
+            legacy.execute("""
+                INSERT INTO users (id, full_name, email, role)
+                VALUES (42, 'Existing Student', 'existing@school.edu', 'Student')
+            """)
+            legacy.commit()
+            legacy.close()
+
+            init_db(path)
+
+            db = get_connection(path)
+            try:
+                user = db.execute(
+                    "SELECT * FROM users WHERE id = 42"
+                ).fetchone()
+
+                self.assertIsNotNone(user)
+                self.assertEqual(user["full_name"], "Existing Student")
+                self.assertEqual(user["email"], "existing@school.edu")
+                self.assertEqual(user["role"], "Student")
+                self.assertEqual(user["username"], None)
+                self.assertEqual(user["password_hash"], "")
+                self.assertEqual(user["student_id"], None)
+                self.assertIsNone(user["created_at"])
+            finally:
+                db.close()
+
