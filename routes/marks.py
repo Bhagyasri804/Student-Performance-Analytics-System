@@ -37,6 +37,9 @@ def get_form_data():
     except (ValueError, TypeError):
         raise ValueError("Please enter valid student, subject and marks.")
 
+    if not (1 <= student_id <= 2**63 - 1 and 1 <= subject_id <= 2**63 - 1):
+        raise ValueError("Please select a valid student and subject.")
+
     if not exam_name:
         raise ValueError("Exam name is required.")
 
