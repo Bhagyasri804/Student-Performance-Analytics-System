@@ -6,6 +6,7 @@ from flask import (
     redirect, url_for, flash, current_app, g, abort
 )
 
+from analytics.mark_filters import ALLOWED_RESULTS, RESULT_OPTIONS, filter_marks
 from analytics.grading import (
     calculate_grade, calculate_percentage, grade_badge_class,
     mark_highest_marks,
@@ -110,6 +111,9 @@ def list_marks():
     class_filter = request.args.get("class_name", "").strip()
     subject_filter = request.args.get("subject_id", "").strip()
     exam_filter = request.args.get("exam_name", "").strip()
+    result_filter = request.args.get("result", "")
+    if result_filter and result_filter not in ALLOWED_RESULTS:
+        abort(400, description="Invalid result filter.")
     user = g.user
     connection = get_db()
 
@@ -147,6 +151,8 @@ def list_marks():
                     class_filter=class_filter,
                     subject_filter=subject_filter,
                     exam_filter=exam_filter,
+                    result_filter=result_filter,
+                    result_options=RESULT_OPTIONS,
                     class_options=class_options,
                     subject_options=subject_options,
                     exam_options=[],
@@ -230,6 +236,7 @@ def list_marks():
             marks.append(item)
 
         mark_highest_marks(marks, group_key="subject_id")
+        marks = filter_marks(marks, result_filter)
     finally:
         connection.close()
 
@@ -243,6 +250,8 @@ def list_marks():
         class_options=class_options,
         subject_options=subject_options,
         exam_options=exam_options,
+        result_filter=result_filter,
+        result_options=RESULT_OPTIONS,
         teacher_unassigned=False,
     )
 
