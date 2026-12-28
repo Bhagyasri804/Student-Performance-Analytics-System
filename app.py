@@ -11,6 +11,7 @@ from auth_utils import (
 )
 from config import Config
 from database import get_connection, init_db
+from database_backup import create_database_backup
 from routes.analytics import analytics_bp
 from routes.attendance import attendance_bp
 from routes.auth import (
@@ -78,6 +79,16 @@ def create_app(test_config=None):
     def initialize_database():
         init_db(app.config["DATABASE"])
         click.echo("Student analytics database initialized successfully.")
+
+    @app.cli.command("backup-db")
+    @click.argument("destination", type=click.Path(dir_okay=False, path_type=str))
+    def backup_database(destination):
+        """Create an integrity-checked database backup at DESTINATION."""
+        try:
+            snapshot = create_database_backup(app.config["DATABASE"], destination)
+        except (OSError, ValueError, sqlite3.Error) as error:
+            raise click.ClickException(str(error)) from error
+        click.echo(f"Database backup created at {snapshot}")
 
     @app.cli.command("create-admin")
     @click.option("--full-name", prompt="Full name", help="Administrator full name.")
