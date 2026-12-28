@@ -7,6 +7,7 @@ from flask import (
 )
 
 from analytics.mark_filters import ALLOWED_RESULTS, RESULT_OPTIONS, filter_marks
+from analytics.mark_sorting import sort_marks, parse_subject_id, MARK_SORT_OPTIONS, MARK_SORT_KEYS
 from analytics.grading import (
     calculate_grade, calculate_percentage, grade_badge_class,
     mark_highest_marks,
@@ -112,6 +113,13 @@ def list_marks():
     subject_filter = request.args.get("subject_id", "").strip()
     exam_filter = request.args.get("exam_name", "").strip()
     result_filter = request.args.get("result", "")
+    sort = request.args.get("sort", "")
+    if sort not in MARK_SORT_KEYS:
+        sort = ""
+    try:
+        subject_id = parse_subject_id(subject_filter)
+    except ValueError as error:
+        abort(400, description=str(error))
     if result_filter and result_filter not in ALLOWED_RESULTS:
         abort(400, description="Invalid result filter.")
     user = g.user
@@ -153,6 +161,8 @@ def list_marks():
                     exam_filter=exam_filter,
                     result_filter=result_filter,
                     result_options=RESULT_OPTIONS,
+                    sort=sort,
+                    sort_options=MARK_SORT_OPTIONS,
                     class_options=class_options,
                     subject_options=subject_options,
                     exam_options=[],
@@ -198,12 +208,9 @@ def list_marks():
             where.append("students.class_name = ? COLLATE NOCASE")
             params.append(class_filter)
 
-        if subject_filter:
-            try:
-                where.append("marks.subject_id = ?")
-                params.append(int(subject_filter))
-            except ValueError:
-                pass
+        if subject_id is not None:
+            where.append("marks.subject_id = ?")
+            params.append(subject_id)
 
         if exam_filter:
             where.append("marks.exam_name = ? COLLATE NOCASE")
@@ -236,7 +243,7 @@ def list_marks():
             marks.append(item)
 
         mark_highest_marks(marks, group_key="subject_id")
-        marks = filter_marks(marks, result_filter)
+        marks = sort_marks(filter_marks(marks, result_filter), sort)
     finally:
         connection.close()
 
@@ -252,6 +259,8 @@ def list_marks():
         exam_options=exam_options,
         result_filter=result_filter,
         result_options=RESULT_OPTIONS,
+        sort=sort,
+        sort_options=MARK_SORT_OPTIONS,
         teacher_unassigned=False,
     )
 

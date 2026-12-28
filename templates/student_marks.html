@@ -38,6 +38,13 @@
                 {% for value, label in result_options %}<option value="{{ value }}" {{ 'selected' if result_filter == value else '' }}>{{ label }}</option>{% endfor %}
             </select>
         </div>
+        <div class="col-6 col-md-3">
+            <label for="marks-sort" class="visually-hidden">Sort marks</label>
+            <select id="marks-sort" name="sort" class="form-select">
+                <option value="">Default order</option>
+                {% for value, label in sort_options %}<option value="{{ value }}" {{ 'selected' if sort == value else '' }}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
         <div class="col-md-3 d-flex gap-2">
             <button class="btn btn-primary flex-fill">Filter</button>
             <a href="{{ url_for('dashboard.student_marks') }}" class="btn btn-outline-secondary">Clear</a>
